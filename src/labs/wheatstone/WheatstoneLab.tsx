@@ -106,7 +106,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const [wires, setWires] = useState<Wire[]>(saved?.wires ?? []);
   const [contactCm, setContactCm] = useState<number>(saved?.contactCm ?? 50);
   const [rOhm, setROhm] = useState<number>(saved?.rOhm ?? 100);
-  const [sourceVoltage, setSourceVoltage] = useState<number>(saved?.sourceVoltage ?? 1.5);
+  const [sourceVoltage, setSourceVoltage] = useState<number>(saved?.sourceVoltage ?? 1);
   const [rxId, setRxId] = useState<string>(saved?.rxId ?? 'rx-b');
   const [selectedTerminal, setSelectedTerminal] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
@@ -192,7 +192,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     clearWires();
     setContactCm(50);
     setROhm(100);
-    setSourceVoltage(1.5);
+    setSourceVoltage(1);
     setRxId('rx-b');
     setMeasurement(null);
   };
