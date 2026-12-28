@@ -28,3 +28,25 @@ test('lc-oscillation: damped trace, measured period ~0.82 s vs theory 0.89 s, re
   await expect(page.getByText('Talaba ismi')).toBeVisible();
   await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
 });
+
+test('lc stand: scope draws live trace, u_C readout follows model', async ({ page }) => {
+  await page.goto('/#/lab/lc-oscillation');
+  const readout = page.getByTestId('lc-uc-readout');
+
+  // idle: nothing measured -> dash
+  await expect(readout).toHaveText('—');
+
+  // charged: capacitor at source voltage
+  await page.getByRole('button', { name: 'Kondensatorni zaryadlash' }).click();
+  await expect(readout).toContainText('3.00 V');
+
+  // discharge: live trace + moving dot, readout oscillates with model values
+  await page.getByLabel('Simulyatsiya tezligi').selectOption('30');
+  await page.getByRole('button', { name: 'Konturga ulash' }).click();
+  await expect(page.getByTestId('lc-scope-dot')).toBeVisible();
+  await page.waitForTimeout(700);
+  const txt = await readout.textContent();
+  expect(txt).toMatch(/[+-]\d+\.\d\d V/);
+  const pts = await page.getByTestId('lc-scope-trace').getAttribute('points');
+  expect((pts ?? '').split(' ').length).toBeGreaterThan(2);
+});

@@ -139,3 +139,25 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q7 | tegishli emas | Grafik yo'q |
 | Q8 | tegishli emas | Grafik yo'q |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rostlik jadvallari saqlandi |
+
+### lc-oscillation (commit: dizayn, bench stend + ossillograf)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | Ossillograf alohida element; LCD o'qish ekran tagida, ustma-ushmaydi |
+| X2 | OK | 'DC'/'Z'/'K'/'S'/'L'/'C' yorliqlari va 'C = 40 µF', 'Tebranish konturi' alohida |
+| X3 | OK | Manba, kalit, g'altak, kondensator bitta panel sxemasida; zaryad tarmog'i alohida yo'l (tap wire), kontur sikli L→C→rail→kalit — manba konturda emas |
+| X4 | OK | Barcha elementlar zanjirda: manba→Z kalit→C zaryad; K kalit→L→C kontur |
+| X5 | OK | Manbada LCD'da U (3.0 V); kalit Z/K kontaktlari ko'rinadi |
+| X6 | OK | bench shriftlari (variant="bench") |
+| X7 | OK | Kontent y≈176–448, markaz ~312 (svg markazi 310) |
+| S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — o'z ichidagi sxema; ichki yo'llar to'g'ri burchakli, kesishmaydi (zaryad tap'i alohida) |
+| Q1 | OK | Idle holatda u_C o'qish '—'; kondensator plastinalari 0 da so'nadi |
+| Q2 | OK | addNoise faqat natijaviy Δt ga; scope/readout model trace.v dan to'g'ridan-to'g'ri |
+| Q3 | OK | Dial yo'q; scope va LCD V da |
+| Q4 | OK | Status matnlari phase bilan bir xil |
+| Q5 | OK | Davrlar/Natijalar jadvallari o'zgarmadi |
+| Q6 | tegishli emas | Overcurrent flag'i yo'q |
+| Q7 | OK | 'lc.modelNote' saqlandi — L(t) tajribaga moslangan deb belgilangan |
+| Q8 | OK | Asosiy LineChart model egri chizig'i (o'lchov nuqtalari yo'q); scope ham model trace — nuqta+chiziq ko'rsatadi, PDF o'lchov seriyasi emas |
+| T1–T4 | OK | model.ts/engines/chegaralar tegilmadi; davr model vaqti bo'yicha (trace.t/shown) — simulyatsiya tezligi model vaqtini masshtablaydi |
