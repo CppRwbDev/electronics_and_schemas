@@ -100,6 +100,12 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
       }),
       { x0: 245, y0: 168, x1: 378, y1: 320 },
       { x0: 554, y0: 226, x1: 702, y1: 392 },
+      { x0: 742, y0: 199, x1: 780, y1: 215 },
+      { x0: 764, y0: 215, x1: 776, y1: 296 },
+      { x0: 656, y0: 284, x1: 774, y1: 298 },
+      { x0: 742, y0: 441, x1: 780, y1: 453 },
+      { x0: 764, y0: 393, x1: 776, y1: 453 },
+      { x0: 660, y0: 394, x1: 774, y1: 408 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
@@ -171,7 +177,7 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
                 <StandLug x1={355} y1={390} x2={470} y2={390} />
               </g>
               <g className="vac-tube" pointerEvents="none">
-                <path d="M 740 214 L 740 222 L 628 222 L 628 285" fill="none" className="art-lead" />
+                <path d="M 750 205 L 770 205 L 770 290 L 668 290" fill="none" className="art-lead" />
                 <rect x={560} y={230} width={136} height={160} rx={48} className="vac-glass" />
                 <rect x={568} y={238} width={120} height={144} rx={42} className="vac-glass-inset" />
                 <rect x={588} y={285} width={80} height={10} rx={2} className="vac-anode" />
@@ -185,7 +191,7 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
                 <rect x={614} y={350} width={28} height={22} rx={9} className="vac-cathode" />
                 <path d="M 620 358 l 4 4 l 4 -4 l 4 4 l 4 -4" fill="none" stroke="#ffb066" strokeWidth="1.6" />
                 <rect x={590} y={390} width={80} height={18} rx={4} className="vac-base" />
-                <path d="M 740 450 L 628 450 L 628 401" fill="none" className="art-lead" />
+                <path d="M 750 445 L 770 445 L 770 400 L 670 400" fill="none" className="art-lead" />
               </g>
             </TerminalStand>
           </div>
@@ -215,7 +221,7 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
           </section>
           <section className="panel">
             <h2>{t('vac.vax')}</h2>
-            <LineChart series={[{ name: t('vac.vax'), points: curve }, { name: t('pn.measure'), points: measPoints }]} xLabel="Ua, V" yLabel="Ia, mA" yMin={0} yMax={1.3} />
+            <LineChart series={[{ name: t('vac.vax'), points: curve }, { name: t('pn.measure'), points: measPoints, dotsOnly: true }]} xLabel="Ua, V" yLabel="Ia, mA" yMin={0} yMax={1.3} />
           </section>
         </aside>
       </div>

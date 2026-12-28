@@ -21,7 +21,7 @@ const TERMINALS: StandTerminal[] = [
   { id: 'IN', label: '+', x: 545, y: 275 },
   { id: 'OUT', label: '−', x: 545, y: 350 },
   { id: 'A', label: 'A', x: 770, y: 260 },
-  { id: 'K', label: 'K', x: 770, y: 400 },
+  { id: 'K', label: 'K', x: 732, y: 424 },
 ];
 
 function Schematic({ ledColor, t }: { ledColor: string; t: (k: string) => string }) {
@@ -107,6 +107,10 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
       { x0: 672, y0: 304, x1: 702, y1: 334 },
       { x0: 704, y0: 314, x1: 782, y1: 388 },
       { x0: 730, y0: 186, x1: 862, y1: 228 },
+      { x0: 726, y0: 394, x1: 758, y1: 436 },
+      { x0: 742, y0: 428, x1: 866, y1: 438 },
+      { x0: 776, y0: 254, x1: 866, y1: 268 },
+      { x0: 854, y0: 254, x1: 868, y1: 438 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
@@ -132,7 +136,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
         <section className="panel">
           <h3>{t('led.vax')}</h3>
           <p className="muted">{t('led.interpNote')}</p>
-          <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
+          <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints, dotsOnly: true }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
           {measuredExtrapolated ? <p className="muted">{t('led.extrapolated')}</p> : null}
           <DataTable
             columns={[
@@ -192,8 +196,8 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
                   currentA={led.id === 'ir' ? 0 : op.current}
                   maxA={LED_MAX_CURRENT_A}
                 />
-                <path d="M 730 414 L 730 430 L 860 430 L 860 260 L 781 260" fill="none" className="art-lead" />
-                <path d="M 754 396 L 754 404 L 766 404" fill="none" className="art-lead" />
+                <path d="M 730 414 L 730 418 L 746 418 L 746 432 L 860 432 L 860 260 L 781 260" fill="none" className="art-lead" />
+                <path d="M 754 396 L 754 410 L 738 410 L 738 417" fill="none" className="art-lead" />
                 {op.overcurrent ? (
                   <g data-testid="led-overcurrent">
                     <circle cx={686} cy={318} r={13} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
@@ -227,7 +231,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
           </section>
           <section className="panel">
             <h2>{t('led.vax')}</h2>
-            <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
+            <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints, dotsOnly: true }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
           </section>
         </aside>
       </div>

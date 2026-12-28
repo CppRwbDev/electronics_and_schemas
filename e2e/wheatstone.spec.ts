@@ -125,6 +125,14 @@ test('cables stay smooth and clear of other terminals and ruler labels', async (
       rects.push({ x0: tx - 17, y0: 512, x1: tx + 17, y1: 542 });
     }
     rects.push({ x0: 440, y0: 530, x1: 560, y1: 564 });
+    const leads: Array<Array<[number, number]>> = [[[566, 300], [660, 300]]];
+    const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const tt = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      return Math.hypot(px - (ax + dx * tt), py - (ay + dy * tt));
+    };
 
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
@@ -161,6 +169,16 @@ test('cables stay smooth and clear of other terminals and ruler labels', async (
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
             bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
+          }
+        }
+        for (const lead of leads) {
+          for (let i = 0; i + 1 < lead.length; i += 1) {
+            const [ax, ay] = lead[i];
+            const [bx, by] = lead[i + 1];
+            if (segDist(pt.x, pt.y, ax, ay, bx, by) < 4) {
+              bad.push(`cable over internal lug ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+              break;
+            }
           }
         }
       }

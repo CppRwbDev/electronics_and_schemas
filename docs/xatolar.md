@@ -17,6 +17,7 @@ Ish tugagach, har bir bandni tekshir va natijani yoz: OK / tegishli emas / teksh
 - [ ] S2. Sim boshqa klemma ustidan o'tmasin (ulangandek ko'rinadi).
 - [ ] S3. Sim yozuv, harf va shkalani to'smasin.
 - [ ] S4. To'sish testi yo'lni zich namunalasin (41 nuqta kam edi, 160 ishladi).
+- [ ] S5. Sim element ichki uchi yoki lapkasi ustidan o'tmasin (ichki lead'lar socket'ning.element tomoniga emas, uzoq tomoniga yo'naltiriladi; wirePath'da lead-rect'lar).
 
 ## Asboblar va qiymatlar
 - [ ] Q1. Zanjir uzilgan yoki sim yo'q bo'lsa: ko'rsatkich "—", strelka 0, lampa o'chiq (bo'lgan: simsiz holatda shovqin -29.588 µV).
@@ -26,6 +27,7 @@ Ish tugagach, har bir bandni tekshir va natijani yoz: OK / tegishli emas / teksh
 - [ ] Q5. Jadval qator nomi qiymatni takrorlamasin ("To'g'ri | To'g'ri").
 - [ ] Q6. Ruxsat etilgan chegaradan oshsa, stendda ham ogohlantirish belgisi bo'lsin.
 - [ ] Q7. PDF o'lchovlaridan tashqaridagi qiymat "ekstrapolyatsiya" deb belgilansin.
+- [ ] Q8. O'lchangan nuqtalar chiziq bilan ulanmasin, faqat nuqta ko'rsatilsin (LineChart dotsOnly).
 
 ## Ish tartibi
 - [ ] T1. model.ts, engines, klemma ID lari, ulash qoidalari va test chegaralariga tegma. Zarur bo'lsa, avval so'ra.
@@ -49,6 +51,7 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X6 | OK | bench shriftlari (16/17/14 px) |
 | X7 | OK | Kontent y≈212–420, markaz ~316 (svg markazi 310) |
 | S1–S4 | OK | cablePath, 160 nuqtali sampling; e2e sim-tozaligi o'tdi |
+| S5 | OK | Ichki lead'lar socket'larning o'ng tomoniga (x≈770/815) yo'naltirildi; wirePath'da 6 ta lead-rect, e2e'da segment-distance tekshiruvi |
 | Q1 | OK | Ulanmagan/Qisqa holatda U,I,R='—'; strelka opacity 0.18 da so'nadi |
 | Q2 | OK | addNoise o'zgarishsiz; R=U/I model qiymatlaridan |
 | Q3 | OK | Dial yo'q; formatSI birliklari saqlandi |
@@ -56,6 +59,7 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q5 | OK | Qator nomi 'pn.connection' (Ulanish/Подключение/Connection) |
 | Q6 | OK | op.overcurrent'da qizil '!' badge (pn-overcurrent) |
 | Q7 | tegishli emas | VAX Shockley modelidan, PDF nuqtalari emas |
+| Q8 | OK | O'lchangan nuqtalar dotsOnly — chiziqsiz |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rasm tekshiruvi foydalanuvchida |
 
 ### vacuum-diode (commit: dizayn, stend bench uslubiga o'tkazildi)
@@ -70,6 +74,7 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X6 | OK | bench shriftlari (16/17/14 px) |
 | X7 | OK | Kontent y≈173–480, markaz ~326 (svg markazi 310) — biroz past, lekin simlar uchun pastki koridor zarur edi |
 | S1–S4 | OK | cablePath; OUT trubaning ostiga (480,390) o'tkazildi — K→OUT simi shisha burchagidan qochadi; e2e sim-tozaligi o'tdi |
+| S5 | OK | A/K ichki lead'lari socket o'ng tomoniga (x=770) yo'naltirildi, trubaga o'ng devor orqali kiradi; K→OUT simi lead'lardan pastda qoladi; e2e lead-check o'tdi |
 | Q1 | OK | Open/short holatda Ua/Ia/soha='—'; teskari ulashda Ia≈nA saqlanadi (eski test kutilganidek) |
 | Q2 | OK | addNoise o'zgarishsiz; qiymatlar modeldan |
 | Q3 | OK | Dial yo'q; formatSI saqlandi |
@@ -77,4 +82,13 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q5 | OK | Qator nomi 'pn.connection' qayta ishlatildi |
 | Q6 | tegishli emas | Bu labda overcurrent flag'i yo'q (model'da yo'q) |
 | Q7 | OK | 'vac.modelAssumption' sidebar+hisobotda saqlandi |
+| Q8 | OK | O'lchangan nuqtalar dotsOnly — chiziqsiz |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rasm tekshiruvi foydalanuvchida |
+
+### led va wheatstone (S5/Q8 qo'shimcha tekshiruvi)
+
+| Lab | S5 | Q8 | Izoh |
+|-----|----|----|------|
+| led | OK (tuzatildi) | OK | K socket (770,400)->(732,424) — katod lead tagida qoladi; lead'lar o'ng tomonda; e2e lead-check qo'shildi. O'lchov nuqtalar dotsOnly |
+| pn-diode | OK (tuzatildi) | OK | A/K lead'lari socket o'ng tomoniga (x=815) yo'naltirildi; wirePath'da 4 lead-rect; e2e lead-check qo'shildi. VAX nuqtalari dotsOnly |
+| wheatstone | OK | tegishli emas | Ga/Gb lug'lari socket yonida qisqa; Ga->meter bar lug'i (566-660,300) uchun wirePath rect + e2e check. Grafiklar model egri chiziqlari, o'lchov nuqtalari yo'q |

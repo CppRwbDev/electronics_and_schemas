@@ -7,6 +7,8 @@ interface Series {
   name: string;
   points: Point[];
   color?: string;
+  /** Draw measured points as dots only — no connecting line. */
+  dotsOnly?: boolean;
 }
 
 const COLORS = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#ff7f0e'];
@@ -70,15 +72,23 @@ export function LineChart({
           </text>
         </g>
       ))}
-      {series.map((s, i) => (
-        <polyline
-          key={s.name}
-          points={s.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')}
-          fill="none"
-          stroke={s.color ?? COLORS[i % COLORS.length]}
-          strokeWidth={2}
-        />
-      ))}
+      {series.map((s, i) =>
+        s.dotsOnly ? (
+          <g key={s.name}>
+            {s.points.map((p, j) => (
+              <circle key={j} cx={sx(p.x)} cy={sy(p.y)} r={4} fill={s.color ?? COLORS[i % COLORS.length]} />
+            ))}
+          </g>
+        ) : (
+          <polyline
+            key={s.name}
+            points={s.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')}
+            fill="none"
+            stroke={s.color ?? COLORS[i % COLORS.length]}
+            strokeWidth={2}
+          />
+        ),
+      )}
       <text x={margin.left + iw / 2} y={height - 8} className="axis-label" textAnchor="middle">
         {xLabel}
       </text>

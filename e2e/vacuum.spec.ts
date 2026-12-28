@@ -72,6 +72,17 @@ test('vacuum stand: glass tube, beam follows current, cables clear terminals', a
       { x0: 245, y0: 168, x1: 378, y1: 320 },
       { x0: 554, y0: 226, x1: 702, y1: 392 },
     ];
+    const leads: Array<Array<[number, number]>> = [
+      [[750, 205], [770, 205], [770, 290], [668, 290]],
+      [[750, 445], [770, 445], [770, 400], [670, 400]],
+    ];
+    const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const tt = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      return Math.hypot(px - (ax + dx * tt), py - (ay + dy * tt));
+    };
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
       const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
@@ -107,6 +118,16 @@ test('vacuum stand: glass tube, beam follows current, cables clear terminals', a
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
             bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
+          }
+        }
+        for (const lead of leads) {
+          for (let i = 0; i + 1 < lead.length; i += 1) {
+            const [ax, ay] = lead[i];
+            const [bx, by] = lead[i + 1];
+            if (segDist(pt.x, pt.y, ax, ay, bx, by) < 4) {
+              bad.push(`cable over internal lead ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+              break;
+            }
           }
         }
       }

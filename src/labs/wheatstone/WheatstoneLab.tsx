@@ -250,7 +250,12 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
       const half = t.label.length * 4.5 + 5;
       return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
     });
-    const rects: CableRect[] = [...RULER_LABEL_RECTS, ...labelRects];
+    const rects: CableRect[] = [
+      ...RULER_LABEL_RECTS,
+      ...labelRects,
+      { x0: 562, y0: 296, x1: 664, y1: 304 },
+      { x0: 644, y0: 364, x1: 666, y1: 376 },
+    ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
 

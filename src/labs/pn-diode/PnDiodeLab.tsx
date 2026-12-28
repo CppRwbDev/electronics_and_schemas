@@ -140,6 +140,10 @@ export default function PnDiodeLab({ storage, noise, t }: LabPageProps) {
       { x0: 656, y0: 312, x1: 690, y1: 348 },
       { x0: 696, y0: 296, x1: 736, y1: 384 },
       { x0: 728, y0: 330, x1: 760, y1: 362 },
+      { x0: 786, y0: 250, x1: 822, y1: 300 },
+      { x0: 708, y0: 288, x1: 820, y1: 308 },
+      { x0: 810, y0: 372, x1: 822, y1: 428 },
+      { x0: 712, y0: 372, x1: 820, y1: 390 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
@@ -214,8 +218,8 @@ export default function PnDiodeLab({ storage, noise, t }: LabPageProps) {
                 <StandLug x1={372} y1={340} x2={578} y2={340} />
               </g>
               <g pointerEvents="none">
-                <path d="M 780 263 L 710 263 L 710 305" fill="none" className="art-lead" />
-                <path d="M 718 375 L 718 412 L 780 412" fill="none" className="art-lead" />
+                <path d="M 789 256 L 815 256 L 815 292 L 712 292 L 712 304" fill="none" className="art-lead" />
+                <path d="M 786 421 L 815 421 L 815 380 L 718 380 L 718 374" fill="none" className="art-lead" />
                 <rect x={698} y={305} width={28} height={70} rx={12} fill={model.id === 'ge' ? '#4a3a28' : '#22262d'} stroke="#0f1319" strokeWidth="1.6" />
                 <rect x={696} y={356} width={32} height={12} rx={2} fill="#d7dde3" opacity="0.9" />
                 <line x1={768} y1={op.current < 0 ? 362 : 318} x2={768} y2={op.current < 0 ? 318 : 362} stroke="#f9a825" strokeWidth="3" opacity={live ? 0.9 : 0.18} />
@@ -256,11 +260,11 @@ export default function PnDiodeLab({ storage, noise, t }: LabPageProps) {
           </section>
           <section className="panel">
             <h2>{t('pn.direction.forward')} VAX</h2>
-            <LineChart series={[{ name: t('pn.direction.forward'), points: fwd }, { name: t('pn.measure'), points: fwdMeas }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={Math.max(20, ...fwd.map((p) => p.y)) * 1.1} />
+            <LineChart series={[{ name: t('pn.direction.forward'), points: fwd }, { name: t('pn.measure'), points: fwdMeas, dotsOnly: true }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={Math.max(20, ...fwd.map((p) => p.y)) * 1.1} />
           </section>
           <section className="panel">
             <h2>{t('pn.direction.reverse')} VAX</h2>
-            <LineChart series={[{ name: t('pn.direction.reverse'), points: rev }, { name: t('pn.measure'), points: revMeas }]} xLabel="U, V" yLabel="I, µA" />
+            <LineChart series={[{ name: t('pn.direction.reverse'), points: rev }, { name: t('pn.measure'), points: revMeas, dotsOnly: true }]} xLabel="U, V" yLabel="I, µA" />
           </section>
         </aside>
       </div>

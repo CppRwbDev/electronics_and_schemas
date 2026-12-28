@@ -85,6 +85,17 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
       { x0: 704, y0: 314, x1: 782, y1: 388 },
       { x0: 730, y0: 186, x1: 862, y1: 228 },
     ];
+    const leads: Array<Array<[number, number]>> = [
+      [[730, 414], [730, 418], [746, 418], [746, 432], [860, 432], [860, 260], [781, 260]],
+      [[754, 396], [754, 410], [738, 410], [738, 417]],
+    ];
+    const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const tt = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      return Math.hypot(px - (ax + dx * tt), py - (ay + dy * tt));
+    };
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
       const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
@@ -120,6 +131,16 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
             bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
+          }
+        }
+        for (const lead of leads) {
+          for (let i = 0; i + 1 < lead.length; i += 1) {
+            const [ax, ay] = lead[i];
+            const [bx, by] = lead[i + 1];
+            if (segDist(pt.x, pt.y, ax, ay, bx, by) < 4) {
+              bad.push(`cable over internal lead ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+              break;
+            }
           }
         }
       }
@@ -208,6 +229,17 @@ test('pn-diode stand: cables clear terminals, open circuit shows —, overcurren
       { x0: 696, y0: 296, x1: 736, y1: 384 },
       { x0: 728, y0: 330, x1: 760, y1: 362 },
     ];
+    const leads: Array<Array<[number, number]>> = [
+      [[789, 256], [815, 256], [815, 292], [712, 292], [712, 304]],
+      [[786, 421], [815, 421], [815, 380], [718, 380], [718, 374]],
+    ];
+    const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const l2 = dx * dx + dy * dy;
+      const tt = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+      return Math.hypot(px - (ax + dx * tt), py - (ay + dy * tt));
+    };
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
       const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
@@ -243,6 +275,16 @@ test('pn-diode stand: cables clear terminals, open circuit shows —, overcurren
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
             bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
+          }
+        }
+        for (const lead of leads) {
+          for (let i = 0; i + 1 < lead.length; i += 1) {
+            const [ax, ay] = lead[i];
+            const [bx, by] = lead[i + 1];
+            if (segDist(pt.x, pt.y, ax, ay, bx, by) < 4) {
+              bad.push(`cable over internal lead ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+              break;
+            }
           }
         }
       }
