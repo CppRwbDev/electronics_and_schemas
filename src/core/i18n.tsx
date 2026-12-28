@@ -146,7 +146,7 @@ const uz: Record<string, string> = {
   'led.col.i': 'I, mA',
   'led.col.r': 'R=U/I, Ω',
   'pn.goal': 'p-n o‘tish VAXini o‘qing: to‘g‘ri/teskari tok, R=U/I va to‘g‘rilash koeffitsienti.',
-  'pn.instructions': 'Diode A/K klemmalariga ulang: to‘g‘ri uchun A->IN, K->OUT; teskari uchun A->OUT, K->IN. Reostat R va manba U ni sozlang.',
+  'pn.instructions': 'Diodni A/K klemmalariga ulang: to‘g‘ri uchun A->IN, K->OUT; teskari uchun A->OUT, K->IN. Reostat R va manba U ni sozlang.',
   'pn.stand': 'Stend',
   'pn.controls': 'Boshqaruv',
   'pn.results': 'Natijalar',

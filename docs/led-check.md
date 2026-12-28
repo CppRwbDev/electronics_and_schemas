@@ -5,10 +5,13 @@ Kod: `src/labs/led/model.ts`, `src/labs/led/LedLab.tsx`.
 
 ## 1. PDF jadvallari vs model
 
-Model har bir LED uchun PDFdagi VAX nuqtalaridan piecewise-linear interpolatsiya qiladi
-(`LED_MODELS[].points`). `model.test.ts` dagi `reproduces the 4 LED V-I table points`
-testi barcha nuqtalarni kod orqali tekshiradi — PDF qatorlari modelda **aniq takrorlanadi**
-(konstruksiya bo'yicha, moslashtirishsiz).
+**Muhim cheklov:** model PDF jadvallarini fizik formuladan mustaqil hisoblamaydi.
+`LED_MODELS[].points` — PDFdagi o'lchov nuqtalarining o'zi (U, I juftliklari)
+kodga qo'lda ko'chirilgan; `ledCurrentAtVoltage` esa bu nuqtalar orasida
+**chiziqli interpolatsiya** qiladi. Demak `model.test.ts` dagi
+`reproduces the 4 LED V-I table points` testi modelni PDF bilan mustaqil
+solishtirmaydi — u faqat "nuqtalar to'g'ri kiritilgan"ligini tekshiradi.
+Nuqtalar orasidagi xatti-harakat (egri chiziq shakli) test bilan isbotlanmaydi.
 
 | LED | PDF bo'sag'a (Uf) | Model | PDF VAX nuqtalari | Model |
 |---|---|---|---|---|
@@ -18,7 +21,7 @@ testi barcha nuqtalarni kod orqali tekshiradi — PDF qatorlari modelda **aniq t
 | IR 578 49 | 1.1 V | 1.03–1.19 V | 11 qator | bir xil |
 
 Masalan yashil: U=1.84→0.5 mA, 2.12→5, 2.30→10, 2.43→15, 2.57→20, 2.67→25, 2.78→30 —
-hammasi `ledCurrentAtVoltage` orqali tekshirildi.
+hammasi `ledCurrentAtVoltage` orqali tekshirildi (kiritilgan nuqta aynan qaytariladi).
 
 ## 2. Sxema va cheklovlar
 
@@ -34,6 +37,10 @@ hammasi `ledCurrentAtVoltage` orqali tekshirildi.
 ## 3. Farqlar tasnifi
 
 - **Dastur xatosi:** topilmadi — PDF jadval nuqtalari testda aynan tekshirildi.
+  **Lekin:** test mustaqil isbot emas — nuqtalar PDFdan ko'chirilgan, orasi
+  chiziqli taxmin. Haqiqiy LED egri chizig'i eksponentsial (Shockley kabi);
+  nuqtalar orasidagi farq o'lchov aniqligidan oshmasligi kutiladi, lekin
+  alohida validatsiya qilinmagan.
 - **PDF o'lchov xatosi / chegarasi:** PDF jadvallari 0.5 mA qadam bilan diskret o'lchangan;
   model u nuqtalar orasini chiziqli interpolatsiya qiladi (real LED egri chizig'i
   eksponentsial, lekin o'lchov nuqtalari oralig'ida farq kichik).

@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+import { LED_MODELS, ledOperatingPoint } from '../src/labs/led/model';
+import { PN_DIODE_MODELS, pnOperatingPoint, rectificationCoefficient } from '../src/labs/pn-diode/model';
+
+async function connect(page: Page, a: string, b: string) {
+  await page.locator(`[data-testid="term-${a}"]`).click();
+  await page.locator(`[data-testid="term-${b}"]`).click();
+}
+
+test('LED: forward wiring, measurement, reverse wiring and report', async ({ page }) => {
+  await page.goto('/#/lab/led');
+  await page.getByLabel('Manba U').fill('3');
+
+  await connect(page, 'A', 'IN');
+  await connect(page, 'K', 'OUT');
+
+  const green = LED_MODELS[0];
+  const op = ledOperatingPoint(green, 'forward', 3, 100);
+  expect(op.connected).toBe(true);
+  expect(op.current).toBeGreaterThan(0.005);
+  expect(op.current).toBeLessThan(0.015);
+
+  const results = page.locator('section.panel', { hasText: 'Natijalar' });
+  await expect(results.getByRole('row', { name: /To‘g‘ri/ }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘lchashni yozish/ }).click();
+  await page.getByRole('button', { name: 'Hisobot', exact: true }).click();
+
+  await expect(page.getByText('Talaba ismi')).toBeVisible();
+  await expect(page.getByText('Sxema')).toBeVisible();
+  await expect(page.getByText('Xulosa')).toBeVisible();
+
+  const reportTable = page.locator('.report-view table').last();
+  await expect(reportTable).toContainText(op.diodeVoltage.toFixed(3));
+  await expect(reportTable).toContainText((op.current * 1000).toFixed(3));
+
+  await page.getByLabel('Talaba ismi').fill('Ali Valiyev');
+  await page.locator('.report-textarea').fill('LED VAX o‘rnatildi.');
+  await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
+
+  await page.getByRole('button', { name: /Simlarni tozalash/ }).click();
+  await connect(page, 'A', 'OUT');
+  await connect(page, 'K', 'IN');
+
+  await expect(results.getByRole('row', { name: /Teskari/ }).first()).toBeVisible();
+  await expect(page.getByText(/Teskari ulanish/)).toBeVisible();
+  await expect(results.getByRole('row', { name: /Tok I/ })).toContainText('nA');
+});
+
+test('pn-diode: forward/reverse measurement, R=U/I, K and report', async ({ page }) => {
+  await page.goto('/#/lab/pn-diode');
+  await page.getByLabel('Manba |U|').fill('5');
+  await page.getByLabel('Reostat R').fill('1000');
+
+  const si = PN_DIODE_MODELS[0];
+  const fwd = pnOperatingPoint(si, 'forward', 5, 1000);
+  const rev = pnOperatingPoint(si, 'reverse', 5, 1000);
+  const k = rectificationCoefficient(si, 0.7);
+  expect(fwd.current).toBeGreaterThan(0.001);
+  expect(Math.abs(rev.current)).toBeLessThanOrEqual(si.diode.isA * 1.001);
+  expect(k).toBeGreaterThan(100);
+
+  await connect(page, 'A', 'IN');
+  await connect(page, 'K', 'OUT');
+  await page.getByRole('button', { name: /O‘lchashni yozish/ }).click();
+
+  const results = page.locator('section.panel', { hasText: 'Natijalar' });
+  await expect(results.getByRole('row', { name: /R=U\/I/ })).toBeVisible();
+  await expect(results.getByRole('row', { name: /To‘g‘rilash K/ })).toContainText('e+');
+
+  await page.getByRole('button', { name: 'Hisobot', exact: true }).click();
+  const fwdTable = page
+    .locator('.report-view section.panel', { has: page.getByRole('heading', { name: 'To‘g‘ri', exact: true }) })
+    .locator('table');
+  await expect(fwdTable).toContainText(Math.abs(fwd.diodeVoltage).toFixed(3));
+  await expect(fwdTable).toContainText((fwd.current * 1000).toFixed(4));
+  await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
+
+  await page.getByRole('button', { name: /Simlarni tozalash/ }).click();
+  await connect(page, 'A', 'OUT');
+  await connect(page, 'K', 'IN');
+  await expect(results.getByRole('row', { name: /Teskari/ }).first()).toBeVisible();
+  await expect(results.getByRole('row', { name: /Tok I/ })).toContainText('nA');
+
+  await page.getByRole('button', { name: /O‘lchashni yozish/ }).click();
+  await page.getByRole('button', { name: 'Hisobot', exact: true }).click();
+  const revTable = page
+    .locator('.report-view section.panel', { has: page.getByRole('heading', { name: 'Teskari', exact: true }) })
+    .locator('table');
+  await expect(revTable).toContainText(Math.abs(rev.diodeVoltage).toFixed(3));
+});

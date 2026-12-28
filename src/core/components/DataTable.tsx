@@ -16,6 +16,7 @@ export function DataTable<T extends Record<string, unknown>>({
   emptyText?: string;
 }) {
   return (
+    <div className="table-scroll">
     <table className="data-table">
       <thead>
         <tr>
@@ -40,5 +41,6 @@ export function DataTable<T extends Record<string, unknown>>({
         )}
       </tbody>
     </table>
+    </div>
   );
 }
