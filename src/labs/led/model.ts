@@ -31,6 +31,7 @@ export const LED_MODELS: LedModel[] = [
 
 export const LED_SERIES_RESISTANCE_OHM = 100;
 export const LED_MAX_CURRENT_A = 0.03;
+const OVERCURRENT_EPSILON_A = 1e-12;
 const REVERSE_RESISTANCE_OHM = 1_000_000_000;
 
 function interp(xs: number[], ys: number[], x: number): number {
@@ -44,6 +45,10 @@ function interp(xs: number[], ys: number[], x: number): number {
   const i = xs.length - 1;
   const slope = (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]);
   return ys[i] + (x - xs[i]) * slope;
+}
+
+export function ledOverLimit(currentA: number): boolean {
+  return currentA > LED_MAX_CURRENT_A + OVERCURRENT_EPSILON_A;
 }
 
 export function ledCurrentAtVoltage(led: LedModel, voltage: number): number {
@@ -96,5 +101,5 @@ export function ledOperatingPoint(
   }
   const current = (lo + hi) / 2;
   const diodeVoltage = ledVoltageAtCurrentMa(led, current * 1000);
-  return { connected, orientation, current, diodeVoltage, overcurrent: current > LED_MAX_CURRENT_A };
+  return { connected, orientation, current, diodeVoltage, overcurrent: current > LED_MAX_CURRENT_A + OVERCURRENT_EPSILON_A };
 }

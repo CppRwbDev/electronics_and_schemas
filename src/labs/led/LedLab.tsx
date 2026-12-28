@@ -12,7 +12,7 @@ import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import { analyzeDutSocket } from '../../engines/circuit/dutSocket';
-import { LED_MAX_CURRENT_A, LED_MODELS, LED_SERIES_RESISTANCE_OHM, ledCurrentAtVoltage, ledOperatingPoint } from './model';
+import { LED_MAX_CURRENT_A, LED_MODELS, LED_SERIES_RESISTANCE_OHM, ledCurrentAtVoltage, ledOperatingPoint, ledOverLimit } from './model';
 
 interface Measurement { u: number; i: number; r: number; led: string }
 interface Saved { wires: Wire[]; ledId: string; sourceVoltage: number; history?: Measurement[] }
@@ -91,8 +91,8 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
     return pts;
   }, [led]);
   const measuredPoints = history.filter((m) => m.led === led.id).map((m) => ({ x: m.u, y: m.i * 1000 }));
-  const extrapolated = op.connected && op.current > LED_MAX_CURRENT_A;
-  const measuredExtrapolated = history.some((m) => m.led === led.id && Math.abs(m.i) > LED_MAX_CURRENT_A);
+  const extrapolated = op.connected && op.overcurrent;
+  const measuredExtrapolated = history.some((m) => m.led === led.id && ledOverLimit(Math.abs(m.i)));
 
   const wirePath = (a: StandTerminal, b: StandTerminal) => {
     const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
