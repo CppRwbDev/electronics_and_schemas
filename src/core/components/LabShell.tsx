@@ -42,6 +42,7 @@ export function LabShell({
         <h1>{title}</h1>
         {children}
       </main>
+      <footer className="disclaimer muted">{t('common.disclaimer')}</footer>
     </div>
   );
 }

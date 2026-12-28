@@ -102,6 +102,7 @@ body {
 
 .lab-body p { margin: 0 0 8px; }
 .muted { color: var(--muted); }
+.disclaimer { margin-top: 24px; font-size: 13px; text-align: center; }
 .side { display: flex; flex-direction: column; gap: 16px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 

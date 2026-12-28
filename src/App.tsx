@@ -73,6 +73,7 @@ export default function App() {
           </article>
         ))}
       </section>
+      <footer className="disclaimer muted">{t('common.disclaimer')}</footer>
     </div>
   );
 }
