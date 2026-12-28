@@ -176,7 +176,11 @@ export default function LcOscillationLab({ storage, noise, t }: LabPageProps) {
       const dtReal = (now - lastRef.current) / 1000;
       lastRef.current = now;
       setShown((prev) => {
-        const next = prev + Math.floor((dtReal * speed) / step);
+        // rAF timestamp can precede the performance.now() sampled in
+        // startDischarge, giving a small negative dtReal on the first tick;
+        // floor() of that would push `shown` negative and crash the render.
+        const advance = Math.max(0, Math.floor((dtReal * speed) / step));
+        const next = prev + advance;
         if (next >= tr.t.length - 1) {
           stopPlayback();
           setPhase('done');
