@@ -53,6 +53,12 @@ test('ce-amplifier: bench stand art — PDF parts, live oscilloscope traces', as
   const bands = await stand.locator('rect[fill]').count();
   expect(bands).toBeGreaterThan(10);
 
+  // BD137 legs exit bottom in TO-126 order E,C,B left→right (same as bjt-junctions)
+  const tr = page.getByTestId('ce-transistor');
+  const pinX = async (letter: string) => (await tr.getByText(letter, { exact: true }).boundingBox())?.x ?? 0;
+  expect(await pinX('E')).toBeLessThan(await pinX('C'));
+  expect(await pinX('C')).toBeLessThan(await pinX('B'));
+
   // oscilloscope screen shows two model-driven traces
   const scope = page.getByTestId('ce-scope');
   await expect(scope.locator('polyline')).toHaveCount(2);

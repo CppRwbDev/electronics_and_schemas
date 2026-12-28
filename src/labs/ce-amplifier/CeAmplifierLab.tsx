@@ -105,13 +105,14 @@ function Schematic({
         {ceWire('M300 200 H295')}
         {ceWire('M300 510 V555')}
         {ceWire('M640 510 V555')}
-        {ceWire('M520 250 H660 V230')}
+        {ceWire('M575 250 H660 V230')}
         {ceWire('M660 160 V140 H110')}
         {ceWire('M600 250 V290')}
         {ceWire('M600 290 H636')}
         {ceWire('M703 290 H760')}
-        {ceWire('M530 360 V430')}
-        {ceWire('M530 430 H790')}
+        {ceWire('M478 360 V430 H790')}
+        {ceWire('M500 364 H575 V250')}
+        {ceWire('M522 372 H430 V330')}
         {ceWire('M790 430 V450')}
         {ceWire('M790 500 V505')}
         {ceWire('M790 553 V555')}
@@ -152,19 +153,22 @@ function Schematic({
       <ResistorV x={640} y1={430} y2={510} ohms={1000} label="Re 1k" />
       <ResistorV x={790} y1={450} y2={500} ohms={10000} label="Rv 10k var" wiper />
 
-      {/* BD137 TO-126 style flat case */}
+      {/* BD137 TO-126 style flat case; legs exit bottom E,C,B left→right */}
       <g data-testid="ce-transistor">
         <rect x="455" y="275" width="90" height="85" rx="8" fill="#3d4752" stroke="#232a31" strokeWidth="1.6" />
         <circle cx="500" cy="296" r="7" fill="#14181d" stroke="#4a545e" strokeWidth="1.4" />
-        <text x="500" y="330" textAnchor="middle" className="art-marking">BD137</text>
-        <text x="500" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 11 }}>NPN</text>
-        <path d="M455 330 H430" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
-        <path d="M520 275 V250" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
-        <path d="M530 360 V430" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
-        <text x="441" y="322" textAnchor="middle" className="component-label">B</text>
-        <text x="512" y="262" textAnchor="middle" className="component-label">C</text>
-        <text x="520" y="418" textAnchor="middle" className="component-label">E</text>
+        <text x="500" y="316" textAnchor="middle" className="art-marking">BD137</text>
+        <text x="500" y="334" textAnchor="middle" className="art-marking" style={{ fontSize: 11 }}>NPN</text>
+        <text x="478" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>E</text>
+        <text x="500" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>C</text>
+        <text x="522" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>B</text>
+        <path d="M478 352 V362" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M500 352 V366" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M522 352 V374" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
       </g>
+      {/* wire hops where the fan-out crosses legs/wires without connecting */}
+      <path d="M514 364 Q522 353 530 364" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
+      <path d="M470 372 Q478 361 486 372" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
 
       {/* oscilloscope: screen traces follow the model amplitudes */}
       <g data-testid="ce-scope">
