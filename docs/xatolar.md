@@ -100,9 +100,9 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X1 | OK | B/E/C yorliqlari korpusdan ≥60 px; lead'lar socket o'ng tomonida |
 | X2 | OK | 'Manba U'/'Reostat R' yozuvlari alohida, ustma-ushmaydi |
 | X3 | OK | Manba→reostat→IN va manba−→OUT StandLug straplar; B/E/C soketlariga lead'lar |
-| X4 | OK | Tranzistor korpusi (TO-220 uslubida) B/E/C lead'lari bilan zanjirda |
+| X4 | OK | Tranzistor TO-126 korpus (dumaloq metall) + E/C/B pinlar datasheet bo'yicha: 1=E, 2=C (tab bilan umumiy), 3=B — socket qatori E,C,B tartibida |
 | X5 | OK | Terminallar '+','−','B','E','C'; DcSource LCD'da U (max 2 V) |
-| X6 | OK | bench shriftlari; korpus ichida pin harflari B/E/C + BD137/BD138 + NPN/PNP |
+| X6 | OK | bench shriftlari; korpusda model yozuvi + NPN/PNP + pin harflari E/C/B |
 | X7 | OK | Kontent y≈210–492, markaz ~351 (svg markazi 310) — pastga og'gan, lekin 5 terminal uchun kerak |
 | S1–S4 | OK | cablePath; e2e sim-tozaligi o'tdi |
 | S5 | OK | Lead'lar socket o'ng tomoniga (x769→828); B/E/C simlari chapdan keladi — kesishmaydi; 3 lead-rect + e2e lead-check |
@@ -114,4 +114,4 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q6 | OK | op.overcurrent'da qizil '!' badge (bjt-overcurrent) + pn.warn.overcurrent |
 | Q7 | tegishli emas | PDF o'lchovlari bilan solishtirish bu bosqichda yo'q |
 | Q8 | tegishli emas | Lab'da grafik yo'q |
-| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; pin joylashuvi shartli (PDF'da aniq korpus topologiyasi yo'q) — kodda belgilangan |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; TO-126 pinout datasheet bilan tasdiqlandi (BD137/BD138: 1=E, 2=C, 3=B) |

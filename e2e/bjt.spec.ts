@@ -85,12 +85,13 @@ test('bjt stand: package pins labeled, open shows —, cables clear leads', asyn
     const rects = [
       { x0: 245, y0: 203, x1: 378, y1: 356 },
       { x0: 306, y0: 208, x1: 476, y1: 330 },
-      { x0: 820, y0: 226, x1: 956, y1: 492 },
+      { x0: 845, y0: 298, x1: 966, y1: 412 },
+      { x0: 772, y0: 394, x1: 948, y1: 478 },
     ];
     const leads: Array<Array<[number, number]>> = [
-      [[769, 250], [828, 250]],
-      [[769, 360], [828, 360]],
-      [[769, 470], [828, 470]],
+      [[880, 398], [880, 410], [800, 410], [800, 250], [769, 250]],
+      [[910, 398], [910, 425], [785, 425], [785, 360], [769, 360]],
+      [[940, 398], [940, 440], [769, 440], [769, 470]],
     ];
     const segDist = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => {
       const dx = bx - ax;

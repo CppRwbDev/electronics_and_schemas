@@ -17,14 +17,16 @@ interface Saved { wires: Wire[]; transistorId: string; sourceVoltage: number; re
 
 const PINS: Pin[] = ['B', 'E', 'C'];
 const TERMINALS: StandTerminal[] = [
-  { id: 'IN', label: '+', x: 500, y: 250 },
-  { id: 'OUT', label: '−', x: 500, y: 470 },
-  { id: 'B', label: 'B', x: 760, y: 250 },
-  { id: 'E', label: 'E', x: 760, y: 360 },
-  { id: 'C', label: 'C', x: 760, y: 470 },
+  { id: 'OUT', label: '−', x: 500, y: 250 },
+  { id: 'IN', label: '+', x: 500, y: 470 },
+  { id: 'E', label: 'E', x: 760, y: 250 },
+  { id: 'C', label: 'C', x: 760, y: 360 },
+  { id: 'B', label: 'B', x: 760, y: 470 },
 ];
 
-const JUNCTION_GLOW_Y: Record<Junction, number> = { BE: 305, BK: 360, KE: 415 };
+// TO-126 front view (datasheet): pin 1 = Emitter, 2 = Collector, 3 = Base.
+// Package pins leave the can bottom left-to-right E, C, B; sockets top-to-bottom E, C, B.
+const JUNCTION_GLOW_X: Record<Junction, number> = { KE: 895, BE: 910, BK: 925 };
 
 function Schematic({ t }: { t: (k: string) => string }) {
   return (
@@ -145,10 +147,8 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
       }),
       { x0: 245, y0: 203, x1: 378, y1: 356 },
       { x0: 306, y0: 208, x1: 476, y1: 330 },
-      { x0: 766, y0: 246, x1: 790, y1: 258 },
-      { x0: 766, y0: 356, x1: 790, y1: 368 },
-      { x0: 766, y0: 466, x1: 790, y1: 478 },
-      { x0: 820, y0: 226, x1: 956, y1: 492 },
+      { x0: 845, y0: 298, x1: 966, y1: 412 },
+      { x0: 772, y0: 394, x1: 948, y1: 478 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
@@ -223,33 +223,30 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
                 <StandLug x1={355} y1={470} x2={491} y2={470} />
               </g>
               <g className="bjt-package" pointerEvents="none">
-                <path d="M 769 250 L 828 250" fill="none" className="art-lead" />
-                <path d="M 769 360 L 828 360" fill="none" className="art-lead" />
-                <path d="M 769 470 L 828 470" fill="none" className="art-lead" />
-                <rect x={825} y={235} width={125} height={245} rx={10} className="art-case" />
-                <rect x={833} y={243} width={109} height={229} rx={8} className="art-case-inset" />
-                {[250, 360, 470].map((y, i) => (
-                  <g key={y}>
-                    <circle cx={844} cy={y} r={5} className="bjt-pin" />
-                    <text x={856} y={y + 5} className="component-label">{PINS[i]}</text>
-                  </g>
-                ))}
+                <path d="M 880 398 L 880 410 L 800 410 L 800 250 L 769 250" fill="none" className="art-lead" />
+                <path d="M 910 398 L 910 425 L 785 425 L 785 360 L 769 360" fill="none" className="art-lead" />
+                <path d="M 940 398 L 940 440 L 769 440 L 769 470" fill="none" className="art-lead" />
+                <ellipse cx={905} cy={355} rx={58} ry={52} className="art-case" />
+                <ellipse cx={905} cy={355} rx={46} ry={40} className="art-case-inset" />
+                <text x={880} y={390} textAnchor="middle" className="component-value">E</text>
+                <text x={910} y={390} textAnchor="middle" className="component-value">C</text>
+                <text x={940} y={390} textAnchor="middle" className="component-value">B</text>
                 {glowOn && op.junction ? (
                   <circle
-                    cx={885}
-                    cy={JUNCTION_GLOW_Y[op.junction]}
-                    r={7 + glowLevel * 9}
+                    cx={JUNCTION_GLOW_X[op.junction]}
+                    cy={362}
+                    r={6 + glowLevel * 8}
                     fill={glowColor}
                     opacity={0.25 + glowLevel * 0.6}
                     data-testid="bjt-glow"
                   />
                 ) : null}
-                <text x={895} y={455} textAnchor="middle" className="component-label">{model.id.toUpperCase()}</text>
-                <text x={895} y={472} textAnchor="middle" className="component-value">{model.type.toUpperCase()}</text>
+                <text x={905} y={325} textAnchor="middle" className="component-label">{model.id.toUpperCase()}</text>
+                <text x={905} y={345} textAnchor="middle" className="component-value">{model.type.toUpperCase()}</text>
                 {op.overcurrent ? (
                   <g data-testid="bjt-overcurrent">
-                    <circle cx={935} cy={252} r={12} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
-                    <text x={935} y={257} textAnchor="middle" className="art-ir-text">!</text>
+                    <circle cx={948} cy={312} r={12} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <text x={948} y={317} textAnchor="middle" className="art-ir-text">!</text>
                   </g>
                 ) : null}
               </g>
