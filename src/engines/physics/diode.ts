@@ -16,12 +16,19 @@ function currentForJunctionVoltage(vj: number, diode: ShockleyDiode): number {
   return shockleyCurrent(vj, diode);
 }
 
+export interface SeriesDiodeSolution {
+  current: number;
+  junctionVoltage: number;
+  terminalVoltage: number;
+}
+
 export function solveSeriesDiode(
   sourceVoltage: number,
   seriesResistanceOhm: number,
   diode: ShockleyDiode,
-): { current: number; diodeVoltage: number } {
-  const rs = Math.max(seriesResistanceOhm, 0);
+): SeriesDiodeSolution {
+  const bulk = Math.max(diode.seriesResistanceOhm, 0);
+  const rs = Math.max(seriesResistanceOhm, 0) + bulk;
   const lo = -1.0;
   const hi = Math.max(sourceVoltage, 1.0);
   const f = (vd: number) => currentForJunctionVoltage(vd, diode) * rs + vd - sourceVoltage;
@@ -31,7 +38,8 @@ export function solveSeriesDiode(
   let fb = f(b);
   if (!Number.isFinite(fa) || !Number.isFinite(fb) || fa * fb > 0) {
     const vd = sourceVoltage / (1 + rs * 1e-6);
-    return { current: currentForJunctionVoltage(vd, diode), diodeVoltage: vd };
+    const current = currentForJunctionVoltage(vd, diode);
+    return { current, junctionVoltage: vd, terminalVoltage: vd + current * bulk };
   }
   for (let i = 0; i < 80; i += 1) {
     const mid = (a + b) / 2;
@@ -45,5 +53,6 @@ export function solveSeriesDiode(
     }
   }
   const vd = (a + b) / 2;
-  return { current: currentForJunctionVoltage(vd, diode), diodeVoltage: vd };
+  const current = currentForJunctionVoltage(vd, diode);
+  return { current, junctionVoltage: vd, terminalVoltage: vd + current * bulk };
 }

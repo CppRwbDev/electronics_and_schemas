@@ -69,5 +69,5 @@ export function bjtOperatingPoint(
   }
   const signed = bias === 'forward' ? vs : -vs;
   const sol = solveSeriesDiode(signed, rs, JUNCTION_DIODE);
-  return { bias, junction, current: sol.current, voltage: sol.diodeVoltage, overcurrent: Math.abs(sol.current) > 0.02 };
+  return { bias, junction, current: sol.current, voltage: sol.terminalVoltage, overcurrent: Math.abs(sol.current) > 0.02 };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { solveSeriesDiode } from '../../engines/physics/diode';
 import { PN_DIODE_MODELS, dynamicResistance, pnOperatingPoint, rectificationCoefficient, vaxForwardPoints, vaxReversePoints } from './model';
 
 const si = PN_DIODE_MODELS[0];
@@ -47,5 +48,29 @@ describe('pn-diode Shockley model', () => {
   it('dynamic resistance R=U/I matches |U/I|', () => {
     expect(dynamicResistance(0.7, 0.01)).toBeCloseTo(70, 5);
     expect(Number.isNaN(dynamicResistance(0.7, 0))).toBe(true);
+  });
+
+  it('approved datasheet-based params (taxmin)', () => {
+    expect(si.diode).toEqual({ isA: 5e-9, n: 1.9, seriesResistanceOhm: 0.1 });
+    expect(ge.diode).toEqual({ isA: 1e-6, n: 1.4, seriesResistanceOhm: 10 });
+  });
+
+  it('1N34A: at terminal 1 V the current stays below 100 mA', () => {
+    const sol = solveSeriesDiode(1, 0, ge.diode);
+    expect(Math.abs(sol.terminalVoltage)).toBeCloseTo(1, 6);
+    expect(sol.current).toBeGreaterThan(0);
+    expect(sol.current).toBeLessThan(0.1);
+  });
+
+  it('1N4007: ~10 mA forward gives terminal voltage 0.65-0.75 V', () => {
+    let op = pnOperatingPoint(si, 'forward', 0, 10);
+    for (let u = 0.5; u < 2; u += 0.005) {
+      op = pnOperatingPoint(si, 'forward', u, 10);
+      if (Math.abs(op.current - 0.01) < 0.0005) break;
+    }
+    expect(op.current).toBeGreaterThan(0.009);
+    expect(op.current).toBeLessThan(0.011);
+    expect(Math.abs(op.diodeVoltage)).toBeGreaterThan(0.65);
+    expect(Math.abs(op.diodeVoltage)).toBeLessThan(0.75);
   });
 });
