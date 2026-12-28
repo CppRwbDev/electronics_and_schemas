@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
+export interface StandPoint {
+  x: number;
+  y: number;
+}
+
 const DIGIT = ['#1c1c1c', '#6b3f24', '#d32f2f', '#ef6c00', '#f6d743', '#2e7d32', '#1565c0', '#6a1b9a', '#bdbdbd', '#f7f7f7'] as const;
 const GOLD = '#d4af37';
 const SILVER = '#c0c0c0';

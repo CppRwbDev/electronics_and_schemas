@@ -6,11 +6,12 @@ import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { ReportView, type ReportFields } from '../../core/components/ReportView';
-import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire, StandLug } from '../../core/components/standArt';
+import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire, StandLug, hangingCablePath, type StandPoint } from '../../core/components/standArt';
 import { TerminalStand } from '../../core/components/TerminalStand';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import {
+  GALVANOMETER_RESISTANCE_OHM,
   MAX_SOURCE_VOLTAGE,
   RX_OPTIONS,
   WIRE_GEOMETRY,
@@ -143,13 +144,6 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   );
 
   const positions = terminalPositions(contactCm);
-  const galvVoltageDisplay = addNoise(result.galvanometerVoltage, {
-    enabled: noise.enabled,
-    seed: noise.seed,
-    key: 'wheatstone-galv-v',
-    relative: 0.02,
-    absolute: 0.00005,
-  });
   const galvCurrentDisplay = addNoise(result.galvanometerCurrent, {
     enabled: noise.enabled,
     seed: noise.seed,
@@ -157,6 +151,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     relative: 0.02,
     absolute: 5e-11,
   });
+  const galvVoltageDisplay = galvCurrentDisplay * GALVANOMETER_RESISTANCE_OHM;
   const meterLive = !result.analysis.errors.some((key) => WIRING_ERROR_KEYS.has(key));
   const meterAmps = meterLive ? galvCurrentDisplay : 0;
   const meterReadout = meterLive ? `${(galvCurrentDisplay * 1e6).toFixed(2)} µA` : '—';
@@ -232,6 +227,25 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   };
 
   const contactX = positions.WC.x;
+
+  // Long cables that would cross the slide-wire ruler are routed underneath it.
+  const KEEP_OUT = { x0: WIRE_GEOMETRY.x0 - 30, x1: WIRE_GEOMETRY.x1 + 30, y0: WIRE_GEOMETRY.y - 40, y1: 562 };
+  const crossesKeepOut = (a: StandPoint, b: StandPoint) => {
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len <= 240) return false;
+    for (let i = 1; i < 20; i += 1) {
+      const t = i / 20;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      if (x > KEEP_OUT.x0 && x < KEEP_OUT.x1 && y > KEEP_OUT.y0 && y < KEEP_OUT.y1) return true;
+    }
+    return false;
+  };
+  const wirePath = (a: StandPoint, b: StandPoint) => {
+    if (!crossesKeepOut(a, b)) return hangingCablePath(a.x, a.y, b.x, b.y);
+    const drop = 648;
+    return `M ${a.x} ${a.y} C ${a.x} ${drop} ${b.x} ${drop} ${b.x} ${b.y}`;
+  };
 
   const resultRows = measurement
     ? [
@@ -322,6 +336,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               onPointerLeave={() => {
                 dragging.current = false;
               }}
+              wirePath={wirePath}
             >
               <DcSource x={40} y={300} volts={sourceVoltage} maxVolts={MAX_SOURCE_VOLTAGE} caption={t('wheatstone.sourceVoltage')} />
               <AxialResistor x={375} y={207} ohms={rxOption.value} caption="Rx" value={rxOption.label} />
@@ -340,7 +355,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 <StandLug x1={160} y1={410} x2={184} y2={410} />
                 <StandLug x1={630} y1={207} x2={612} y2={207} />
                 <StandLug x1={790} y1={207} x2={808} y2={207} />
-                <StandLug x1={660} y1={300} x2={566} y2={300} sag={8} />
+                <StandLug x1={660} y1={300} x2={566} y2={300} />
                 <StandLug x1={662} y1={366} x2={642} y2={370} />
               </g>
 
@@ -458,7 +473,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               rows={[
                 { name: t('wheatstone.branch.rxCurrent'), value: formatAmpere(result.branchCurrents.rx), unit: '' },
                 { name: t('wheatstone.branch.rCurrent'), value: formatAmpere(result.branchCurrents.r), unit: '' },
-                { name: t('wheatstone.branch.galvCurrent'), value: formatAmpere(result.branchCurrents.galvanometer), unit: '' },
+                { name: t('wheatstone.branch.galvCurrent'), value: formatAmpere(galvCurrentDisplay), unit: '' },
                 { name: t('wheatstone.branch.wireLeft'), value: formatAmpere(result.branchCurrents.wireLeft), unit: '' },
                 { name: t('wheatstone.branch.wireRight'), value: formatAmpere(result.branchCurrents.wireRight), unit: '' },
               ]}
@@ -480,7 +495,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 { key: 'unit', label: t('wheatstone.col.unit') },
               ]}
               rows={resultRows}
-              emptyText={t('wheatstone.status.notBalanced')}
+              emptyText={result.analysis.canMeasure ? t('wheatstone.pressMeasure') : t('wheatstone.status.notBalanced')}
             />
           </section>
 

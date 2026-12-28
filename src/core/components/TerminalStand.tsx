@@ -1,6 +1,7 @@
 import { useId, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import type { Wire } from '../types';
 import { hangingCablePath, wireColor } from './standArt';
+import type { StandPoint } from './standArt';
 
 export interface StandTerminal {
   id: string;
@@ -24,6 +25,7 @@ export function TerminalStand({
   children,
   overlay,
   variant = 'plain',
+  wirePath,
 }: {
   viewBox?: string;
   terminals: StandTerminal[];
@@ -40,6 +42,8 @@ export function TerminalStand({
   overlay?: ReactNode;
   /** `bench` draws hanging cables and metal sockets. Other labs stay on `plain`. */
   variant?: 'plain' | 'bench';
+  /** Bench only: custom cable routing. Defaults to a sagging quadratic curve. */
+  wirePath?: (a: StandPoint, b: StandPoint, id: string) => string;
 }) {
   const pos = new Map(terminals.map((t) => [t.id, t]));
   const uid = useId().replace(/:/g, '');
@@ -101,7 +105,7 @@ export function TerminalStand({
             />
           );
         }
-        const d = hangingCablePath(a.x, a.y, b.x, b.y);
+        const d = wirePath ? wirePath(a, b, w.id) : hangingCablePath(a.x, a.y, b.x, b.y);
         const color = wireColor(w.id);
         return (
           <g key={w.id} className="wire-cable" onClick={remove}>

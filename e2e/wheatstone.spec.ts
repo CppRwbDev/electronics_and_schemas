@@ -52,6 +52,54 @@ test('galvanometer readout shows — until the bridge is wired, then µA', async
   await expect(readout).toContainText('µA');
 });
 
+const SI_PREFIX: Record<string, number> = { k: 1e3, M: 1e6, G: 1e9, m: 1e-3, 'µ': 1e-6, u: 1e-6, n: 1e-9, p: 1e-12 };
+
+function parseSI(text: string): number {
+  const m = text.trim().match(/^(-?[\d.]+)\s*(\S+)$/);
+  if (!m) throw new Error(`bad SI value: ${text}`);
+  const unit = m[2];
+  const base = unit.endsWith('V') ? 'V' : unit.endsWith('A') ? 'A' : unit;
+  const prefix = unit.slice(0, unit.length - base.length);
+  return parseFloat(m[1]) * (SI_PREFIX[prefix] ?? 1);
+}
+
+test('galvanometer U and I readings are consistent across panels', async ({ page }) => {
+  await openWheatstone(page);
+  await page.getByLabel(/Noma/).selectOption('rx-b');
+  await page.getByLabel(/O.zgaruvchan R/).fill('10');
+  await page.getByLabel(/Kontakt holati/).fill('50');
+  for (const [a, b] of WIRE_PAIRS) {
+    await connect(page, a, b);
+  }
+
+  const galvPanel = page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'Galvanometr' }) });
+  const tokPanel = page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'Toklar' }) });
+  const cell = async (panel: typeof galvPanel, name: RegExp) =>
+    (await panel.getByRole('row', { name }).locator('td').nth(1).innerText()).trim();
+
+  const uText = await cell(galvPanel, /Galvanometr kuchlanishi/);
+  const iGalv = await cell(galvPanel, /Galvanometr toki/);
+  const iTok = await cell(tokPanel, /Galvanometr toki/);
+
+  expect(iTok).toBe(iGalv);
+  const u = parseSI(uText);
+  const i = parseSI(iGalv);
+  expect(Math.abs(u - i * 100)).toBeLessThan(Math.max(Math.abs(u) * 0.02, 1e-9));
+});
+
+test('results panel asks to measure instead of "not balanced" when bridge is balanced', async ({ page }) => {
+  await openWheatstone(page);
+  await page.getByLabel(/Noma/).selectOption('rx-b');
+  await page.getByLabel(/O.zgaruvchan R/).fill('100');
+  await page.getByLabel(/Kontakt holati/).fill('49.802');
+  for (const [a, b] of WIRE_PAIRS) {
+    await connect(page, a, b);
+  }
+
+  await expect(page.getByText('Balanslash va o‘lchash tugmasini bosing')).toBeVisible();
+  await expect(page.getByText('Balansda emas')).toHaveCount(0);
+});
+
 test('Rx=A, R=5 Ω balances and measures ≈10 Ω', async ({ page }) => {
   await openWheatstone(page);
   await balanceAndMeasure(page, 'rx-a', 5);
