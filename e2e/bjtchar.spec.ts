@@ -61,9 +61,23 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   await page.getByRole('button', { name: 'O‘lchash' }).click();
   await expect(page.locator('.line-chart circle').first()).toBeVisible();
 
-  // measured points render as dots, no NaN ticks on empty/partial axes
+  // measured points render as dots INSIDE the visible plot area (not just in the DOM),
+  // no NaN ticks on empty/partial axes
   await expect(page.locator('.line-chart')).not.toContainText('NaN');
-  await expect(page.locator('.line-chart circle').first()).toBeVisible();
+  const dotsInPlot = await page.evaluate(() => {
+    const svg = document.querySelector('.line-chart');
+    if (!svg) return { ok: false, why: 'no chart' };
+    const circles = [...svg.querySelectorAll<SVGCircleElement>('circle')];
+    if (circles.length === 0) return { ok: false, why: 'no dots', n: 0 };
+    // plot area: margin left 56/right 16/top 16/bottom 44 of a 520x260 viewBox
+    const inside = circles.every((c) => {
+      const cx = parseFloat(c.getAttribute('cx')!);
+      const cy = parseFloat(c.getAttribute('cy')!);
+      return cx >= 56 && cx <= 504 && cy >= 16 && cy <= 216 && Number.isFinite(cx) && Number.isFinite(cy);
+    });
+    return { ok: inside, n: circles.length };
+  });
+  expect(dotsInPlot.ok, JSON.stringify(dotsInPlot)).toBe(true);
 
   await expect(page.locator('.line-chart')).toBeVisible();
 
