@@ -3,7 +3,7 @@ import { solveDcCircuit, type DcCircuit, type DcSolution } from '../../engines/c
 export const WIRE_LENGTH_M = 1;
 export const WIRE_RESISTANCE_OHM = 10;
 export const GALVANOMETER_RESISTANCE_OHM = 100;
-export const BALANCE_TOLERANCE_V = 0.001;
+export const RELATIVE_BALANCE_TOLERANCE = 0.01;
 export const MAX_SOURCE_VOLTAGE = 2;
 export const DECREE_MAX_CURRENT_A = 0.25;
 export const GMIN_RESISTANCE_OHM = 1_000_000_000;
@@ -233,9 +233,11 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
     errors.push('wheatstone.err.decadeCurrent');
   }
 
-  const balanced = Number.isFinite(galvVoltage) && Math.abs(galvVoltage) <= BALANCE_TOLERANCE_V;
-  const canMeasure = errors.length === 0 && balanced && s2 > 0;
-  const measuredRx = canMeasure ? (rValue * s1) / s2 : undefined;
+  const candidateRx = (rValue * s1) / s2;
+  const relativeError = rxValue > 0 ? Math.abs(candidateRx - rxValue) / rxValue : NaN;
+  const balanced = errors.length === 0 && Number.isFinite(galvCurrent) && Number.isFinite(relativeError) && relativeError <= RELATIVE_BALANCE_TOLERANCE;
+  const canMeasure = balanced && s2 > 0;
+  const measuredRx = canMeasure ? candidateRx : undefined;
 
   return {
     circuit,

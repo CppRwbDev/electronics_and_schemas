@@ -165,6 +165,12 @@ body {
 .reference-svg { width: 100%; height: auto; }
 .reference-box { fill: none; stroke: #9aa7b8; stroke-dasharray: 5 5; }
 
+.report-toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.report-textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; resize: vertical; }
+.report-measurement { margin: 10px 0 14px; }
+.report-measurement h4 { margin: 0 0 6px; }
+
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; }

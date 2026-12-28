@@ -8,8 +8,8 @@ import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import {
-  BALANCE_TOLERANCE_V,
   MAX_SOURCE_VOLTAGE,
+  RELATIVE_BALANCE_TOLERANCE,
   RX_OPTIONS,
   WIRE_GEOMETRY,
   buildWheatstoneModel,
@@ -18,14 +18,6 @@ import {
   type TerminalId,
 } from './model';
 
-interface SavedState {
-  wires: Wire[];
-  contactCm: number;
-  rOhm: number;
-  sourceVoltage: number;
-  rxId: string;
-}
-
 interface Measurement {
   rx: number;
   trueRx: number;
@@ -33,6 +25,23 @@ interface Measurement {
   s1Cm: number;
   s2Cm: number;
   rOhm: number;
+}
+
+interface ReportFields {
+  name: string;
+  group: string;
+  date: string;
+  conclusion: string;
+}
+
+interface SavedState {
+  wires: Wire[];
+  contactCm: number;
+  rOhm: number;
+  sourceVoltage: number;
+  rxId: string;
+  history?: Measurement[];
+  report?: ReportFields;
 }
 
 const TERMINAL_LABELS: Record<TerminalId, string> = {
@@ -102,6 +111,11 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const [rxId, setRxId] = useState<string>(saved?.rxId ?? 'rx-b');
   const [selectedTerminal, setSelectedTerminal] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
+  const [history, setHistory] = useState<Measurement[]>(saved?.history ?? []);
+  const [showReport, setShowReport] = useState(false);
+  const [report, setReport] = useState<ReportFields>(
+    saved?.report ?? { name: '', group: '', date: new Date().toISOString().slice(0, 10), conclusion: '' },
+  );
   const wireSeq = useRef(0);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragging = useRef(false);
@@ -110,8 +124,8 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const rxActual = rxActualForOption(rxOption);
 
   useEffect(() => {
-    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId } satisfies SavedState);
-  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId]);
+    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId, history, report } satisfies SavedState);
+  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId, history, report]);
 
   const result = useMemo(
     () =>
@@ -172,6 +186,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     setWires([]);
     setSelectedTerminal(null);
     setMeasurement(null);
+    setHistory([]);
   };
 
   const resetAll = () => {
@@ -186,14 +201,16 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const doMeasure = () => {
     if (result.analysis.canMeasure && result.measuredRx !== undefined) {
       const trueRx = rxActual;
-      setMeasurement({
+      const next: Measurement = {
         rx: result.measuredRx,
         trueRx,
         errorPercent: (Math.abs(result.measuredRx - trueRx) / trueRx) * 100,
         s1Cm: contactCm,
         s2Cm: 100 - contactCm,
         rOhm,
-      });
+      };
+      setMeasurement(next);
+      setHistory((prev) => [...prev, next]);
     } else {
       setMeasurement(null);
     }
@@ -220,6 +237,77 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
         { name: t('wheatstone.errorPercent'), value: measurement.errorPercent.toFixed(2), unit: '%' },
       ]
     : [];
+
+  const averageRx = history.length ? history.reduce((sum, m) => sum + m.rx, 0) / history.length : NaN;
+
+  if (showReport) {
+    const metaField = (label: string, value: string, onChange: (v: string) => void, type = 'text') => (
+      <label className="field">
+        <span>{label}</span>
+        <input type={type} value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+    return (
+      <div className="lab-body report-view">
+        <div className="no-print report-toolbar">
+          <Button onClick={() => setShowReport(false)}>{t('wheatstone.report.back')}</Button>
+          <Button onClick={() => window.print()} className="primary">{t('wheatstone.report.print')}</Button>
+        </div>
+        <h2>{t('labs.wheatstone.title')}</h2>
+        <div className="report-meta">
+          {metaField(t('wheatstone.report.studentName'), report.name, (v) => setReport((p) => ({ ...p, name: v })))}
+          {metaField(t('wheatstone.report.group'), report.group, (v) => setReport((p) => ({ ...p, group: v })))}
+          {metaField(t('wheatstone.report.date'), report.date, (v) => setReport((p) => ({ ...p, date: v })), 'date')}
+        </div>
+        <section className="panel">
+          <h3>{t('wheatstone.report.goal')}</h3>
+          <p>{t('wheatstone.goal')}</p>
+        </section>
+        <section className="panel">
+          <h3>{t('wheatstone.report.schematic')}</h3>
+          <ReferenceSchematic t={t} />
+        </section>
+        <section className="panel">
+          <h3>{t('wheatstone.report.measurements')}</h3>
+          {history.length < 3 ? <p className="status-warn">{t('wheatstone.report.warning')}</p> : null}
+          {history.map((m, i) => (
+            <div key={i} className="report-measurement">
+              <h4>{t('wheatstone.report.measurement')} {i + 1}</h4>
+              <DataTable
+                columns={[
+                  { key: 'no', label: t('wheatstone.report.col.no') },
+                  { key: 's1', label: t('wheatstone.report.col.s1') },
+                  { key: 's2', label: t('wheatstone.report.col.s2') },
+                  { key: 'r', label: t('wheatstone.report.col.r') },
+                  { key: 'rx', label: t('wheatstone.report.col.rx') },
+                ]}
+                rows={[{ no: i + 1, s1: `${m.s1Cm.toFixed(1)} cm`, s2: `${m.s2Cm.toFixed(1)} cm`, r: formatOhm(m.rOhm), rx: formatOhm(m.rx) }]}
+              />
+            </div>
+          ))}
+          <DataTable
+            columns={[
+              { key: 'name', label: t('wheatstone.col.name') },
+              { key: 'value', label: t('wheatstone.col.value') },
+            ]}
+            rows={[
+              { name: t('wheatstone.report.count'), value: String(history.length) },
+              { name: t('wheatstone.report.averageRx'), value: Number.isFinite(averageRx) ? formatOhm(averageRx) : '—' },
+            ]}
+          />
+        </section>
+        <section className="panel">
+          <h3>{t('wheatstone.report.conclusion')}</h3>
+          <textarea
+            className="report-textarea"
+            rows={5}
+            value={report.conclusion}
+            onChange={(e) => setReport((p) => ({ ...p, conclusion: e.target.value }))}
+          />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="lab-body">
@@ -363,12 +451,17 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
             <Select
               label={t('wheatstone.unknownRx')}
               value={rxId}
-              onChange={setRxId}
+              onChange={(v) => {
+                setRxId(v);
+                setMeasurement(null);
+                setHistory([]);
+              }}
               options={RX_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
             />
             <div className="button-row">
               <Button onClick={clearWires}>{t('wheatstone.clearWires')}</Button>
               <Button onClick={resetAll}>{t('common.reset')}</Button>
+              <Button onClick={() => setShowReport(true)}>{t('wheatstone.report')}</Button>
               <Button onClick={doMeasure} className="primary">{t('wheatstone.measure')}</Button>
             </div>
           </section>
@@ -427,7 +520,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
           <section className="panel">
             <h2>{t('wheatstone.results')}</h2>
             {result.analysis.canMeasure ? (
-              <p className="status-ok">{t('common.ok')}: |Vg| &lt;= {BALANCE_TOLERANCE_V * 1000} mV</p>
+              <p className="status-ok">{t('common.ok')}: |ΔRx/Rx| &lt;= {RELATIVE_BALANCE_TOLERANCE * 100}%</p>
             ) : (
               <p className="muted">{t('wheatstone.status.notBalanced')}</p>
             )}

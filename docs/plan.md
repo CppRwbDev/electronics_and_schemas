@@ -172,6 +172,7 @@ tests/*.test.ts   # model/unit testlar
 - Test qiymatlari: `10 Ω -> R ~ 10 Ω`, `100 Ω -> ~100 Ω`, `1 kΩ -> ~1 kΩ`; dekada usulida `101 Ω`, `996 Ω` kabi PDF qiymatlariga yaqin.
 - Galvanometr ichki qarshiligi `100 Ω`; ko'rsatkich `µA` da.
 - Noma'lum `Rx` nominal qiymatdan ±2% ichida yashirin haqiqiy qiymatga ega; testlarda aniq `rx` berish mumkin.
+- Balans mezoni nisbiy xato bilan aniqlanadi: `|Rx_o'lchangan - Rx_haqiqiy| / Rx_haqiqiy <= 1%`; galvanometr `µA` da ko'rsatkich sifatida qoladi.
 - Cheklovlar: `U <= 2 V`; `I <= 250 mA` cheklovi qarshiliklar dekadasi, ya'ni o'zgaruvchan `R` kolvari tokiga qo'llanadi.
 
 ### `vacuum-diode`
