@@ -2,22 +2,28 @@ import { solveDcCircuit, type DcCircuit, type DcSolution } from '../../engines/c
 
 export const WIRE_LENGTH_M = 1;
 export const WIRE_RESISTANCE_OHM = 10;
-export const GALVANOMETER_RESISTANCE_OHM = 10_000_000;
+export const GALVANOMETER_RESISTANCE_OHM = 100;
 export const BALANCE_TOLERANCE_V = 0.001;
 export const MAX_SOURCE_VOLTAGE = 2;
+export const DECREE_MAX_CURRENT_A = 0.25;
 export const GMIN_RESISTANCE_OHM = 1_000_000_000;
 
 export interface RxOption {
   id: string;
   label: string;
   value: number;
+  factor: number;
 }
 
 export const RX_OPTIONS: RxOption[] = [
-  { id: 'rx-a', label: 'A', value: 10 },
-  { id: 'rx-b', label: 'B', value: 100 },
-  { id: 'rx-c', label: 'C', value: 1000 },
+  { id: 'rx-a', label: 'A', value: 10, factor: 1.013 },
+  { id: 'rx-b', label: 'B', value: 100, factor: 0.992 },
+  { id: 'rx-c', label: 'C', value: 1000, factor: 1.019 },
 ];
+
+export function rxActualForOption(option: RxOption): number {
+  return option.value * option.factor;
+}
 
 export const TERMINAL_IDS = [
   'SP',
@@ -122,6 +128,13 @@ export interface WheatstoneResult {
   analysis: WheatstoneAnalysis;
   galvanometerVoltage: number;
   galvanometerCurrent: number;
+  branchCurrents: {
+    rx: number;
+    r: number;
+    galvanometer: number;
+    wireLeft: number;
+    wireRight: number;
+  };
   measuredRx?: number;
 }
 
@@ -186,6 +199,21 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
     : NaN;
   const galvCurrent = Number.isFinite(galvVoltage) ? galvVoltage / GALVANOMETER_RESISTANCE_OHM : NaN;
 
+  const voltageAt = (id: TerminalId) => solution.voltages[n(id)] ?? NaN;
+  const currentBetween = (a: TerminalId, b: TerminalId, resistance: number) => {
+    const va = voltageAt(a);
+    const vb = voltageAt(b);
+    if (!Number.isFinite(va) || !Number.isFinite(vb)) return NaN;
+    return (va - vb) / resistance;
+  };
+  const branchCurrents = {
+    rx: currentBetween('Rxa', 'Rxb', rxValue),
+    r: currentBetween('Ra', 'Rb', rValue),
+    galvanometer: galvCurrent,
+    wireLeft: s1 > 0 ? currentBetween('WL', 'WC', WIRE_RESISTANCE_OHM * s1) : 0,
+    wireRight: s2 > 0 ? currentBetween('WC', 'WR', WIRE_RESISTANCE_OHM * s2) : 0,
+  };
+
   const sameSet = (a: string, b: string, c: string, d: string) => {
     const left = new Set([a, b]);
     const right = new Set([c, d]);
@@ -201,6 +229,9 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
   if (!sameSet(n('Ga'), n('Gb'), tNode, n('WC'))) errors.push('wheatstone.err.galvLink');
   if (input.sourceVoltage > MAX_SOURCE_VOLTAGE + 1e-9) errors.push('wheatstone.err.voltage');
   if (input.rOhm < 1) errors.push('wheatstone.err.rValue');
+  if (Number.isFinite(branchCurrents.r) && Math.abs(branchCurrents.r) > DECREE_MAX_CURRENT_A) {
+    errors.push('wheatstone.err.decadeCurrent');
+  }
 
   const balanced = Number.isFinite(galvVoltage) && Math.abs(galvVoltage) <= BALANCE_TOLERANCE_V;
   const canMeasure = errors.length === 0 && balanced && s2 > 0;
@@ -220,6 +251,7 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
     },
     galvanometerVoltage: galvVoltage,
     galvanometerCurrent: galvCurrent,
+    branchCurrents,
     measuredRx,
   };
 }

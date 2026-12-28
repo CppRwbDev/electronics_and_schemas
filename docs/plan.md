@@ -170,7 +170,9 @@ tests/*.test.ts   # model/unit testlar
 - `s1` — kontaktning chap uchgacha bo'lgan kesimi, `s2` — kontaktning o'ng uchgacha bo'lgan kesimi; balansda `Rx = R*s1/s2`.
 - Ikki usul: kontakt joyini o'zgartirib balanslash va `s = 50 cm` da `R` tanlash.
 - Test qiymatlari: `10 Ω -> R ~ 10 Ω`, `100 Ω -> ~100 Ω`, `1 kΩ -> ~1 kΩ`; dekada usulida `101 Ω`, `996 Ω` kabi PDF qiymatlariga yaqin.
-- Cheklovlar: `U <= 2 V`, `I <= 250 mA`; buzilgan ulanishda izoh.
+- Galvanometr ichki qarshiligi `100 Ω`; ko'rsatkich `µA` da.
+- Noma'lum `Rx` nominal qiymatdan ±2% ichida yashirin haqiqiy qiymatga ega; testlarda aniq `rx` berish mumkin.
+- Cheklovlar: `U <= 2 V`; `I <= 250 mA` cheklovi qarshiliklar dekadasi, ya'ni o'zgaruvchan `R` kolvari tokiga qo'llanadi.
 
 ### `vacuum-diode`
 

@@ -13,6 +13,7 @@ import {
   RX_OPTIONS,
   WIRE_GEOMETRY,
   buildWheatstoneModel,
+  rxActualForOption,
   terminalPositions,
   type TerminalId,
 } from './model';
@@ -106,6 +107,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const dragging = useRef(false);
 
   const rxOption = RX_OPTIONS.find((o) => o.id === rxId) ?? RX_OPTIONS[1];
+  const rxActual = rxActualForOption(rxOption);
 
   useEffect(() => {
     saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId } satisfies SavedState);
@@ -118,9 +120,9 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
         contactCm,
         rOhm,
         sourceVoltage,
-        rx: rxOption.value,
+        rx: rxActual,
       }),
-    [wires, contactCm, rOhm, sourceVoltage, rxOption.value],
+    [wires, contactCm, rOhm, sourceVoltage, rxActual],
   );
 
   const positions = terminalPositions(contactCm);
@@ -183,7 +185,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
 
   const doMeasure = () => {
     if (result.analysis.canMeasure && result.measuredRx !== undefined) {
-      const trueRx = rxOption.value;
+      const trueRx = rxActual;
       setMeasurement({
         rx: result.measuredRx,
         trueRx,
@@ -291,11 +293,15 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               })}
 
               {(Object.keys(positions) as TerminalId[]).map((id) => (
-                <g key={id} onClick={(e) => {
-                  e.stopPropagation();
-                  handleTerminalClick(id);
-                }}>
+                <g
+                  key={id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleTerminalClick(id);
+                  }}
+                >
                   <circle
+                    data-testid={`term-${id}`}
                     cx={positions[id].x}
                     cy={positions[id].y}
                     r={7}
@@ -342,7 +348,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               onChange={(v) => setContactCm(Math.min(99, Math.max(1, v)))}
               min={1}
               max={99}
-              step={1}
+              step={0.1}
               unit="cm"
             />
             <NumberInput
@@ -397,6 +403,25 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 ))}
               </ul>
             ) : null}
+          </section>
+
+          <section className="panel">
+            <h2>{t('wheatstone.currents')}</h2>
+            <DataTable
+              columns={[
+                { key: 'name', label: t('wheatstone.col.name') },
+                { key: 'value', label: t('wheatstone.col.value') },
+                { key: 'unit', label: t('wheatstone.col.unit') },
+              ]}
+              rows={[
+                { name: t('wheatstone.branch.rxCurrent'), value: formatAmpere(result.branchCurrents.rx), unit: '' },
+                { name: t('wheatstone.branch.rCurrent'), value: formatAmpere(result.branchCurrents.r), unit: '' },
+                { name: t('wheatstone.branch.galvCurrent'), value: formatAmpere(result.branchCurrents.galvanometer), unit: '' },
+                { name: t('wheatstone.branch.wireLeft'), value: formatAmpere(result.branchCurrents.wireLeft), unit: '' },
+                { name: t('wheatstone.branch.wireRight'), value: formatAmpere(result.branchCurrents.wireRight), unit: '' },
+              ]}
+            />
+            <p className="muted">{t('wheatstone.decadeLimitInfo')}</p>
           </section>
 
           <section className="panel">
