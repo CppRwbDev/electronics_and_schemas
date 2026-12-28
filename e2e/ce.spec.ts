@@ -68,6 +68,18 @@ test('ce-amplifier: bench stand art — PDF parts, live oscilloscope traces', as
 
   // generator bottom terminal wired to the GND rail (+9 V stays separate)
   await expect(stand.locator('path[d="M100 366 V555"]')).toHaveCount(1);
+  // the wire end sits exactly on the GND rail line
+  const onRail = await page.evaluate(() => {
+    const svg = document.querySelector('[data-testid="ce-schematic"]');
+    const wire = [...svg!.querySelectorAll<SVGPathElement>('path')].find((p) => p.getAttribute('d') === 'M100 366 V555');
+    const rail = [...svg!.querySelectorAll<SVGLineElement>('line')].find((l) => l.getAttribute('y1') === '555');
+    if (!wire || !rail) return false;
+    const end = wire.getPointAtLength(wire.getTotalLength());
+    const x1 = parseFloat(rail.getAttribute('x1')!);
+    const x2 = parseFloat(rail.getAttribute('x2')!);
+    return Math.abs(end.y - 555) < 0.5 && end.x >= x1 - 0.5 && end.x <= x2 + 0.5;
+  });
+  expect(onRail).toBe(true);
 
   // no wire crosses the BD137 case body
   const violations = await page.evaluate(() => {

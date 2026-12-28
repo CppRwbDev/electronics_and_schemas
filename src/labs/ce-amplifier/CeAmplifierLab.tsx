@@ -93,7 +93,7 @@ function Schematic({
       {/* supply rails */}
       <line x1="110" y1="80" x2="110" y2="215" stroke={CE_RAIL} strokeWidth="3" />
       <text x="96" y="72" textAnchor="middle" className="component-value">+9 V</text>
-      <line x1="110" y1="555" x2="960" y2="555" stroke={CE_RAIL} strokeWidth="3" />
+      <line x1="100" y1="555" x2="960" y2="555" stroke={CE_RAIL} strokeWidth="3" />
       <text x="96" y="580" textAnchor="middle" className="component-value">GND</text>
 
       {/* wiring (PDF fig.5 topology) */}
