@@ -173,7 +173,7 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X5 | OK | Manbalarda LCD'da berilayotgan kattalik (mV/µA/V); '+'/'−' belgilari bor |
 | X6 | OK | variant="bench" — shriftlar 16/17/14 px |
 | X7 | OK | Kontent y≈115–608, markaz ~361 (svg markazi 310) — pastga og'gan, lekin shinalar/LCD'lar uchun pastki koridor zarur |
-| X8 | OK | MP42 = metallosteklyanny korpus: metall taglik (to'q kulrang) + shisha qopqoq (och ko'k, highlight), yonida MP42/p-n-p yozuvi; pinlar pastdan E,B,C chapdan o'ngga (tagidan qaraganda — sovet radio справочникlar manbasi, datasheet emas: qisman shartli) |
+| X8 | OK | MP42 = to'liq metall "shlyapa" silindr (brim + korpus, shisha qopqoq YO'Q); shisha faqat 3 oyog'ning tagidagi izolyator bilag'uchlarda; yonida MP42/p-n-p yozuvi; pinlar pastdan E,B,C chapdan o'ngga — bitta manbaga asoslangan, UI'da "shartli" deb belgilangan |
 | S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bitta hop (B simi E ustidan) sxema konvensiyasi |
 | Q1 | OK | Hisobot sxemasida (view yo'q) barcha o'qishlar '—', strelkalar 0 |
 | Q2 | OK | addNoise o'zgarishsiz; stend qiymatlari live.* dan to'g'ridan-to'g'ri |

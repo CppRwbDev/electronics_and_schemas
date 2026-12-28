@@ -220,16 +220,18 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
       <LcdBox x={160} y={556} label={view?.inLabel ?? 'U_BE'} value={view?.inValue ?? dash} />
       <LcdBox x={620} y={556} label={view?.outLabel ?? 'U_CE'} value={view?.outValue ?? dash} />
 
-      {/* MP42 metallosteklyanny can: metal base + glass top, leads E-B-C (bottom view) */}
+      {/* MP42 all-metal top-hat can; glass only in the lead insulators */}
       <g data-testid="bjtc-can">
-        <rect x="580" y="250" width="80" height="100" rx="10" fill="#a8b2bd" stroke="#5b6670" strokeWidth="1.6" />
-        <ellipse cx="620" cy="253" rx="40" ry="9" fill="#c6cfd8" stroke="#5b6670" strokeWidth="1.4" />
-        <ellipse cx="620" cy="249" rx="37" ry="13" fill="#d7ecf5" fillOpacity="0.85" stroke="#7fa8c9" strokeWidth="1.4" />
-        <ellipse cx="607" cy="244" rx="11" ry="4" fill="#ffffff" fillOpacity="0.55" />
+        <ellipse cx="620" cy="256" rx="42" ry="10" fill="#b9c2cc" stroke="#5b6670" strokeWidth="1.5" />
+        <rect x="582" y="256" width="76" height="94" rx="8" fill="#a8b2bd" stroke="#5b6670" strokeWidth="1.6" />
+        <ellipse cx="620" cy="253" rx="38" ry="7" fill="#c6cfd8" opacity="0.7" />
         <text x="620" y="318" textAnchor="middle" className="component-label">MP42</text>
         <text x="620" y="340" textAnchor="middle" className="component-value">p-n-p</text>
         {([590, 620, 650] as const).map((lx) => (
-          <path key={lx} d={`M${lx} 350 V406`} stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+          <g key={lx}>
+            <rect x={lx - 6} y="352" width="12" height="30" rx="6" fill="#d7ecf5" fillOpacity="0.85" stroke="#7fa8c9" strokeWidth="1.3" />
+            <path d={`M${lx} 350 V406`} stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+          </g>
         ))}
       </g>
       <text x="603" y="402" textAnchor="middle" className="component-label">E</text>
@@ -238,6 +240,9 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
 
       <text x="500" y="140" textAnchor="middle" className="component-value">
         {t(cc ? 'bjtc.caption.cc' : 'bjtc.caption')}
+      </text>
+      <text x="500" y="162" textAnchor="middle" className="component-value">
+        {t('bjtc.pinoutShartli')}
       </text>
     </g>
   );

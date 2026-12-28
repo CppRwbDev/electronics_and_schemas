@@ -41,8 +41,15 @@ raqamiy solishtirish yo'q; model `MP42` datasheet qiymatlariga emas,
 
 ## UI
 
-- Virtual stend: MP42 (p-n-p) sxemasi, `B12`/`B14` rejim ko'rsatkichi
-  (faqat vizual).
+- Virtual stend: MP42 (p-n-p) metall "shlyapa" korpusi (to'liq metall
+  silindr; shisha faqat oyog'lar tagidagi izolyator bilag'uchlarida),
+  2 ta manba (LCD setpoint), 2 ta ampermetr (Ib µA / Ic|Ie mA),
+  2 ta voltmetr (Ube/Uce, Uek). UE'da emitter pastki shinaga, UK'da
+  kollektor yuqori shinaga ulanadi — rejimlar vizual farq qiladi.
+- **Pin joylashuvi shartli**: E/B/C tartibi (tagidan qaraganda
+  chapdan o'ngga) bitta sovet radio справочникlar manbasiga asoslangan,
+  MP42 datasheet'i topilmadi — UI'da "(pinlar joylashuvi shartli)"
+  deb belgilangan (`bjtc.pinoutShartli`).
 - Rejim: kirish (`Ib=f(Ube)`, Uce preset + Ube mV kiritish) yoki
   chiqish (`Ic=f(Uce)`, Ib µA preset + Uce V kiritish).
 - β taxminiy sozlash (5–100, default 30).
