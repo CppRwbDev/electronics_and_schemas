@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import type { LabManifest } from './types';
 
 const WheatstoneLab = lazy(() => import('../labs/wheatstone/WheatstoneLab'));
+const LedLab = lazy(() => import('../labs/led/LedLab'));
 
 export const labs: LabManifest[] = [
   {
@@ -14,7 +15,7 @@ export const labs: LabManifest[] = [
   },
   { id: 'vacuum-diode', order: 2, available: false, titleKey: 'labs.vacuum-diode.title', descriptionKey: 'labs.vacuum-diode.desc' },
   { id: 'pn-diode', order: 3, available: false, titleKey: 'labs.pn-diode.title', descriptionKey: 'labs.pn-diode.desc' },
-  { id: 'led', order: 4, available: false, titleKey: 'labs.led.title', descriptionKey: 'labs.led.desc' },
+  { id: 'led', order: 4, available: true, titleKey: 'labs.led.title', descriptionKey: 'labs.led.desc', Component: LedLab },
   { id: 'lc-oscillation', order: 5, available: false, titleKey: 'labs.lc-oscillation.title', descriptionKey: 'labs.lc-oscillation.desc' },
   { id: 'bjt-junctions', order: 6, available: false, titleKey: 'labs.bjt-junctions.title', descriptionKey: 'labs.bjt-junctions.desc' },
   { id: 'logic-gates', order: 7, available: false, titleKey: 'labs.logic-gates.title', descriptionKey: 'labs.logic-gates.desc' },
