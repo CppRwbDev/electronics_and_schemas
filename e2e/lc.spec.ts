@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+
+test('lc-oscillation: damped trace, measured period ~0.82 s vs theory 0.89 s, report', async ({ page }) => {
+  await page.goto('/#/lab/lc-oscillation');
+  await page.getByLabel('Simulyatsiya tezligi').selectOption('30');
+  await page.getByRole('button', { name: 'Kondensatorni zaryadlash' }).click();
+  await page.getByRole('button', { name: 'Konturga ulash' }).click();
+
+  // auto peak analysis is available once the trace is computed
+  const results = page.locator('section.panel', { hasText: 'Natijalar' }).last();
+  const avgRow = results.getByRole('row', { name: /O‘rtacha Δt/ });
+  const theoryRow = results.getByRole('row', { name: /Nazariy T/ });
+  await expect(avgRow).toContainText('s');
+  const avgText = await avgRow.textContent();
+  const theoryText = await theoryRow.textContent();
+  const avg = parseFloat(avgText?.match(/[\d.]+/)?.[0] ?? 'NaN');
+  const theory = parseFloat(theoryText?.match(/[\d.]+/)?.[0] ?? 'NaN');
+  expect(avg).toBeGreaterThan(0.79);
+  expect(avg).toBeLessThan(0.86);
+  expect(theory).toBeGreaterThan(0.87);
+  expect(theory).toBeLessThan(0.91);
+
+  // several measured periods listed
+  const periodsTable = page.locator('section.panel', { hasText: 'Davrlar Δt' }).last().locator('table');
+  await expect(periodsTable.locator('tbody tr').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hisobot', exact: true }).click();
+  await expect(page.getByText('Talaba ismi')).toBeVisible();
+  await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
+});
