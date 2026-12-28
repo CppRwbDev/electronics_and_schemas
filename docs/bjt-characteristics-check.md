@@ -51,16 +51,40 @@ raqamiy solishtirish yo'q; model `MP42` datasheet qiymatlariga emas,
 - LineChart xarakteristika oilasini chizadi (`Uce=…V` / `Ib=…µA` seriyalari).
 - Hisobot: kirish va chiqish o'lchov jadvallari + hisobot formasi.
 
+## II-mashq (umumiy kollektor / emitter follower)
+
+PDF bo'yicha: kirish `Ib=f(Ubk)` (`|Uek|` = 4/6/10 V oilalari), chiqish
+`Ie=f(Uek)` (`Ib` = 150/200 µA oilalari).
+
+- UK'da umumiy klemm — kollektor: kirish kuchlanishi `|U_BK| = |vbc|`,
+  oilalar parametri `|U_EK| = |vce|` (p-n-p da modul; npn modelda
+  `|Uek| = |Uce|`).
+- Aktiv sohada `|vbc| = vce − vbe` → `vbe = Uek − Ubk`; `ccInputPoint`
+  shu bog'lanishdan `vbe` ni topib `bjtCurrents` ga uzatadi. `Ubk`
+  `Uek` ga yaqinlashganda `vbe→0` va tranzistor yopiladi (`warn.ubk`).
+- Chiqish uchun `ccOutputPoint` CE dagi `solveUbeForIb` ni qayta
+  ishlatadi (`|Uek|` = `|Uce|`); `Ie = Ib + Ic`.
+- UI: 4 rejim (UE kirish/chiqish, UK kirish/chiqish), alohida o'lchov
+  jadvallari, grafik seriyalari (`Uek=…V`, `Ib=…µA`) va hisobotda 4 jadval.
+- `Ubk` preset tugmasi bosilganda `Uek` o'zgaradi va `Ubk` avtomatik
+  `Uek−0.32 V` ga o'rnatiladi (MP42 Ge da `vbe≈0.3 V`, PDF jadvalidagi
+  mA/mkA oralig'iga tushishi uchun).
+
 ## Farqlar / taxminlar
 
 - **Barcha parametrlar taxmin** — MP42 datasheet yo'q, `β≈30` sozlanadigan
   taxmin. UI va hisobotda "Model taxminiy" deb belgilangan.
 - p-n-p signallari modulida ko'rsatiladi; PDF jadvalida `Ek` manfiy
   yozilgan, biz `|Uce|` ishlatamiz.
-- II-mashq (umumiy kollektor, `Ib=f(Ubk)`, `Ie=f(Uek)`) hozircha
-  implementatsiya qilinmagan — faqat umumiy emitter.
+- II-mashq (umumiy kollektor) implementatsiya qilindi: kirish
+  `Ib=f(Ubk)`, chiqish `Ie=f(Uek)`; lekin standning aniq ulanishi
+  PDFda faqat 6-rasm rasmlari sifatida — biz modul qiynamizda CE
+  tenglamalarini qayta ishlatdik (`|Uek|=|Uce|`, `|Ubk|=|vbc|`).
 - Chiqish jadvalida `Ib` ustuni **maqsadli** tok (`ibTarget`), `Ube` esa
   yechilgan qiymat — PDF standida `Ib` ampermetr bilan o'lchanadi, biz
   model bo'yicha aniq tenglaymiz (farq <1%).
 - Tekshirilmagan: dinamika (`alpha(f)`, `beta(f)` chastotaga bog'liqlik)
   — PDFning 2-bo'limida nazariy, lekin laboratriya faqat statik rejimda.
+- UK kirish oilalarida PDF `Ek=-4/-6/-10 V` deb yozgan; biz `|Uek|` ni
+  `|Uce|` bilan bir xil deb oldik (emitter potentsiali noloada yaqin).
+  Haqiqiy standda emitter yuklama qarshiligi bor — modelda yo'q.

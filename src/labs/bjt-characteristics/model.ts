@@ -11,6 +11,10 @@ export function mp42WithBeta(beta: number): BjtParams {
 export const MP42_BETA_DEFAULT = 30;
 export const INPUT_UCE_PRESETS = [4, 6, 10];
 export const OUTPUT_IB_PRESETS_UA = [100, 150, 200];
+// Exercise II (common collector / emitter follower): input Ib=f(Ubk) at
+// |Uek|=4/6/10 V, output Ie=f(Uek) at Ib=150/200 µA (per PDF).
+export const CC_INPUT_UCE_PRESETS = [4, 6, 10];
+export const CC_OUTPUT_IB_PRESETS_UA = [150, 200];
 
 export interface InputMeasurement {
   kind: 'input';
@@ -57,6 +61,69 @@ export function outputPoint(p: BjtParams, ibTargetA: number, uce: number) {
 
 export function effectiveBeta(ibA: number, icA: number): number {
   return ibA > 1e-12 ? icA / ibA : NaN;
+}
+
+// ---- Common collector (UK / emitter follower), exercise II ----
+// Collector is the common terminal: input voltage is |U_BK| = |vbc|,
+// the family parameter is |U_EK| = |vce| (magnitudes, p-n-p shown positive).
+
+export interface CcInputMeasurement {
+  kind: 'ccInput';
+  uek: number; // |U_EK| = |Uce|, V
+  ubk: number; // |U_BK| = |Ubc|, V
+  ube: number; // solved |Ube|, V
+  ib: number; // A
+  ic: number; // A
+}
+
+export interface CcOutputMeasurement {
+  kind: 'ccOutput';
+  ibTarget: number; // A
+  uek: number; // |U_EK| = |Uce|, V
+  ube: number;
+  ib: number;
+  ie: number; // |Ie| ≈ |Ib|+|Ic|, A
+}
+
+// In the active region |vbc| = vce - vbe, so vbe = uek - ubk.
+export function ccInputPoint(p: BjtParams, ubkV: number, uekV: number) {
+  const ube = uekV - ubkV;
+  if (ube <= 0.005) return { ube: Math.max(ube, 0), uek: uekV, ubk: ubkV, ib: 0, ic: 0 };
+  const c = bjtCurrents(ube, ube - uekV, p);
+  return { ube, uek: uekV, ubk: ubkV, ib: Math.abs(c.ib), ic: Math.abs(c.ic) };
+}
+
+export function ccOutputPoint(p: BjtParams, ibTargetA: number, uekV: number) {
+  const ube = solveUbeForIb(p, ibTargetA, uekV);
+  const pt = inputPoint(p, ube, uekV);
+  return { ube, uek: uekV, ib: pt.ib, ie: pt.ib + pt.ic };
+}
+
+export function ccInputSeries(points: CcInputMeasurement[]): Array<{ name: string; points: Array<{ x: number; y: number }> }> {
+  const byUek = new Map<number, Array<{ x: number; y: number }>>();
+  for (const m of points) {
+    const arr = byUek.get(m.uek) ?? [];
+    arr.push({ x: m.ubk * 1000, y: m.ib * 1e6 });
+    byUek.set(m.uek, arr);
+  }
+  return [...byUek.entries()].map(([uek, pts]) => ({
+    name: `Uek=${uek} V`,
+    points: pts.sort((a, b) => a.x - b.x),
+  }));
+}
+
+export function ccOutputSeries(points: CcOutputMeasurement[]): Array<{ name: string; points: Array<{ x: number; y: number }> }> {
+  const byIb = new Map<number, Array<{ x: number; y: number }>>();
+  for (const m of points) {
+    const key = Math.round(m.ibTarget * 1e6);
+    const arr = byIb.get(key) ?? [];
+    arr.push({ x: m.uek, y: m.ie * 1e3 });
+    byIb.set(key, arr);
+  }
+  return [...byIb.entries()].map(([key, pts]) => ({
+    name: `Ib=${key} µA`,
+    points: pts.sort((a, b) => a.x - b.x),
+  }));
 }
 
 // Chart series helpers: input family x=mV, y=µA; output family x=V, y=mA.
