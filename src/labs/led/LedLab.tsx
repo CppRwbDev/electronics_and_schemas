@@ -18,10 +18,10 @@ interface Measurement { u: number; i: number; r: number; led: string }
 interface Saved { wires: Wire[]; ledId: string; sourceVoltage: number; history?: Measurement[] }
 
 const TERMINALS: StandTerminal[] = [
-  { id: 'IN', label: 'IN', x: 545, y: 370 },
-  { id: 'OUT', label: 'OUT', x: 545, y: 445 },
-  { id: 'A', label: 'A', x: 770, y: 355 },
-  { id: 'K', label: 'K', x: 770, y: 495 },
+  { id: 'IN', label: '+', x: 545, y: 275 },
+  { id: 'OUT', label: '−', x: 545, y: 350 },
+  { id: 'A', label: 'A', x: 770, y: 260 },
+  { id: 'K', label: 'K', x: 770, y: 400 },
 ];
 
 function Schematic({ ledColor, t }: { ledColor: string; t: (k: string) => string }) {
@@ -91,6 +91,8 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
     return pts;
   }, [led]);
   const measuredPoints = history.filter((m) => m.led === led.id).map((m) => ({ x: m.u, y: m.i * 1000 }));
+  const extrapolated = op.connected && op.current > LED_MAX_CURRENT_A;
+  const measuredExtrapolated = history.some((m) => m.led === led.id && Math.abs(m.i) > LED_MAX_CURRENT_A);
 
   const wirePath = (a: StandTerminal, b: StandTerminal) => {
     const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
@@ -100,10 +102,11 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
         const half = t.label.length * 4.5 + 5;
         return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
       }),
-      { x0: 742, y0: 290, x1: 798, y1: 322 },
-      { x0: 810, y0: 290, x1: 856, y1: 322 },
-      { x0: 425, y0: 503, x1: 575, y1: 542 },
-      { x0: 715, y0: 375, x1: 825, y1: 465 },
+      { x0: 245, y0: 230, x1: 378, y1: 382 },
+      { x0: 406, y0: 236, x1: 543, y1: 322 },
+      { x0: 672, y0: 304, x1: 702, y1: 334 },
+      { x0: 704, y0: 314, x1: 782, y1: 388 },
+      { x0: 730, y0: 186, x1: 862, y1: 228 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
@@ -112,7 +115,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
     { name: t('led.voltage'), value: formatVolt(uDisplay), unit: '' },
     { name: t('led.current'), value: formatAmpere(iDisplay), unit: '' },
     { name: t('led.power'), value: (uDisplay * iDisplay).toFixed(3), unit: 'W' },
-    { name: t('led.orientation.forward'), value: t(`led.orientation.${socket.orientation}`), unit: '' },
+    { name: t('led.connection'), value: t(`led.orientation.${socket.orientation}`), unit: '' },
   ];
 
   if (showReport) {
@@ -130,6 +133,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
           <h3>{t('led.vax')}</h3>
           <p className="muted">{t('led.interpNote')}</p>
           <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
+          {measuredExtrapolated ? <p className="muted">{t('led.extrapolated')}</p> : null}
           <DataTable
             columns={[
               { key: 'point', label: t('led.col.point') },
@@ -164,33 +168,39 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
               onSvgClick={() => setSelectedTerminal(null)}
               wirePath={wirePath}
             >
-              <DcSource x={380} y={330} volts={sourceVoltage} maxVolts={12} caption={t('led.sourceVoltage')} />
+              <DcSource x={250} y={235} volts={sourceVoltage} maxVolts={12} caption={t('led.sourceVoltage')} />
+              <AxialResistor x={470} y={275} width={120} ohms={LED_SERIES_RESISTANCE_OHM} caption={t('led.seriesR')} value={formatOhm(LED_SERIES_RESISTANCE_OHM)} />
               <g pointerEvents="none">
-                <StandLug x1={500} y1={370} x2={535} y2={370} />
-                <StandLug x1={500} y1={445} x2={535} y2={445} />
+                <StandLug x1={372} y1={275} x2={409} y2={275} />
+                <StandLug x1={531} y1={275} x2={542} y2={275} />
+                <StandLug x1={372} y1={350} x2={540} y2={350} />
               </g>
               <g className="art-led-panel" pointerEvents="none">
-                <rect x={660} y={270} width={220} height={280} rx={14} className="art-case" />
-                <rect x={668} y={278} width={204} height={264} rx={10} className="art-case-inset" />
-                <text x={770} y={310} textAnchor="middle" className="component-label">LED</text>
+                <rect x={660} y={175} width={220} height={280} rx={14} className="art-case" />
+                <rect x={668} y={183} width={204} height={264} rx={10} className="art-case-inset" />
+                <text x={770} y={207} textAnchor="middle" className="component-label">LED</text>
                 {led.id === 'ir' ? (
                   <g>
-                    <rect x={812} y={292} width={46} height={26} rx={6} className="art-ir-badge" />
-                    <text x={835} y={311} textAnchor="middle" className="art-ir-text">IR</text>
+                    <rect x={792} y={197} width={46} height={26} rx={6} className="art-ir-badge" />
+                    <text x={815} y={216} textAnchor="middle" className="art-ir-text">IR</text>
                   </g>
                 ) : null}
                 <LedLamp
-                  cx={770}
-                  cy={430}
+                  cx={742}
+                  cy={340}
                   color={led.color}
                   currentA={led.id === 'ir' ? 0 : op.current}
                   maxA={LED_MAX_CURRENT_A}
                 />
-                <StandLug x1={770} y1={404} x2={770} y2={357} />
-                <StandLug x1={770} y1={446} x2={770} y2={493} />
+                <path d="M 730 414 L 730 430 L 860 430 L 860 260 L 781 260" fill="none" className="art-lead" />
+                <path d="M 754 396 L 754 404 L 766 404" fill="none" className="art-lead" />
+                {op.overcurrent ? (
+                  <g data-testid="led-overcurrent">
+                    <circle cx={686} cy={318} r={13} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <text x={686} y={323} textAnchor="middle" className="art-ir-text">!</text>
+                  </g>
+                ) : null}
               </g>
-              <rect x={385} y={512} width={230} height={82} rx={10} className="art-plate" />
-              <AxialResistor x={500} y={552} width={170} ohms={LED_SERIES_RESISTANCE_OHM} caption={t('led.seriesR')} value={formatOhm(LED_SERIES_RESISTANCE_OHM)} />
             </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>
@@ -212,6 +222,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
             <DataTable columns={[{ key: 'name', label: t('wheatstone.col.name') }, { key: 'value', label: t('wheatstone.col.value') }, { key: 'unit', label: t('wheatstone.col.unit') }]} rows={resultRows} />
             {socket.orientation === 'reverse' ? <p className="status-warn">{t('led.warn.reverse')}</p> : null}
             {op.overcurrent ? <p className="status-bad">{t('led.warn.overcurrent')}</p> : null}
+            {extrapolated ? <p className="muted">{t('led.extrapolated')}</p> : null}
             {!op.connected ? <p className="status-warn">{t('pn.warn.open')}</p> : null}
           </section>
           <section className="panel">

@@ -61,6 +61,10 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
   await expect(page.getByTestId('led-glow')).toHaveCount(0);
   await expect(page.locator('svg.stand-svg-bench').getByText('IR', { exact: true })).toBeVisible();
 
+  await page.getByLabel('Manba U').fill('6');
+  await expect(page.getByTestId('led-overcurrent')).toBeVisible();
+  await expect(page.getByText(/ekstrapolyatsiya/)).toBeVisible();
+
   const violations = await page.evaluate(() => {
     const svg = document.querySelector('svg.stand-svg-bench');
     if (!svg) return ['stand svg missing'];
@@ -75,10 +79,11 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
       };
     });
     const rects = [
-      { x0: 742, y0: 290, x1: 798, y1: 322 },
-      { x0: 810, y0: 290, x1: 856, y1: 322 },
-      { x0: 425, y0: 503, x1: 575, y1: 542 },
-      { x0: 715, y0: 375, x1: 825, y1: 465 },
+      { x0: 245, y0: 230, x1: 378, y1: 382 },
+      { x0: 406, y0: 236, x1: 543, y1: 322 },
+      { x0: 672, y0: 304, x1: 702, y1: 334 },
+      { x0: 704, y0: 314, x1: 782, y1: 388 },
+      { x0: 730, y0: 186, x1: 862, y1: 228 },
     ];
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {

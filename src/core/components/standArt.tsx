@@ -400,13 +400,16 @@ export function LedLamp({
   const forward = Math.max(0, currentA);
   const glow = Math.max(0, Math.min(1, forward / maxA));
   const lit = glow > 0.02;
+  const fill = lit ? color : '#2c333c';
+  const fillOpacity = lit ? 0.55 + glow * 0.45 : 1;
   return (
     <g className="art-led" pointerEvents="none">
-      {lit ? <circle cx={cx} cy={cy} r={16 + glow * 14} fill={color} opacity={0.18 + glow * 0.45} data-testid="led-glow" /> : null}
-      <circle cx={cx} cy={cy - 6} r={11} fill={lit ? color : '#2c333c'} opacity={lit ? 0.45 + glow * 0.55 : 1} />
-      <path d={`M ${cx - 8} ${cy + 4} L ${cx} ${cy - 8} L ${cx + 8} ${cy + 4} Z`} fill={lit ? color : '#445'} />
-      <line x1={cx - 10} y1={cy + 16} x2={cx - 4} y2={cy + 6} className="art-lead" />
-      <line x1={cx + 10} y1={cy + 16} x2={cx + 4} y2={cy + 6} className="art-lead" />
+      {lit ? <circle cx={cx} cy={cy + 14} r={20 + glow * 18} fill={color} opacity={0.16 + glow * 0.4} data-testid="led-glow" /> : null}
+      <path d={`M ${cx - 32} ${cy + 18} A 32 32 0 0 0 ${cx + 32} ${cy + 18} Z`} fill={fill} opacity={fillOpacity} />
+      <rect x={cx - 24} y={cy + 18} width={48} height={20} rx={6} fill={fill} opacity={fillOpacity} />
+      <rect x={cx + 22} y={cy + 2} width={5} height={16} rx={2} fill={lit ? '#1c2b22' : '#445'} opacity="0.8" />
+      <line x1={cx - 12} y1={cy + 38} x2={cx - 12} y2={cy + 74} className="art-lead" />
+      <line x1={cx + 12} y1={cy + 38} x2={cx + 12} y2={cy + 56} className="art-lead" />
     </g>
   );
 }
