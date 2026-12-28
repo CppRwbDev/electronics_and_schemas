@@ -1,0 +1,277 @@
+import { useEffect, useRef, useState } from 'react';
+
+const DIGIT = ['#1c1c1c', '#6b3f24', '#d32f2f', '#ef6c00', '#f6d743', '#2e7d32', '#1565c0', '#6a1b9a', '#bdbdbd', '#f7f7f7'] as const;
+const GOLD = '#d4af37';
+const SILVER = '#c0c0c0';
+
+/** Four-band resistor colors for a resistance in ohms. Tolerance band is gold (5%). */
+export function resistorBandColors(ohms: number): [string, string, string, string] {
+  if (!(ohms > 0) || !Number.isFinite(ohms)) return [DIGIT[0], DIGIT[0], DIGIT[0], GOLD];
+  const clamped = Math.min(Math.max(ohms, 0.01), 99e6);
+  const exp = Math.floor(Math.log10(clamped));
+  let digits = Math.round((clamped / 10 ** exp) * 10);
+  let multiplier = exp - 1;
+  if (digits >= 100) {
+    digits = 10;
+    multiplier += 1;
+  }
+  const d1 = Math.floor(digits / 10);
+  const d2 = digits % 10;
+  const mult = multiplier >= 0 && multiplier <= 9 ? DIGIT[multiplier] : multiplier === -1 ? GOLD : SILVER;
+  return [DIGIT[d1]!, DIGIT[d2]!, mult, GOLD];
+}
+
+export const WIRE_COLORS = ['#c62828', '#1565c0', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#c48a12', '#4e342e'] as const;
+
+export function wireColor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 33 + id.charCodeAt(i)) >>> 0;
+  return WIRE_COLORS[hash % WIRE_COLORS.length]!;
+}
+
+/** Hanging cable from (x1,y1) to (x2,y2). Sag grows with length and always droops downward. */
+export function hangingCablePath(x1: number, y1: number, x2: number, y2: number): string {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const sag = Math.min(54, Math.max(12, len * 0.16));
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const cx = (x1 + x2) / 2 + nx * sag;
+  const cy = (y1 + y2) / 2 + ny * sag;
+  return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+}
+
+function useSmoothed(value: number): number {
+  const [shown, setShown] = useState(value);
+  const shownRef = useRef(value);
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const current = shownRef.current;
+      const next = current + (value - current) * 0.22;
+      if (Math.abs(value - next) < Math.max(Math.abs(value) * 0.02, 1e-9)) {
+        shownRef.current = value;
+        setShown(value);
+        return;
+      }
+      shownRef.current = next;
+      setShown(next);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return shown;
+}
+
+export function AxialResistor({
+  x,
+  y,
+  width = 148,
+  ohms,
+  caption,
+  value,
+}: {
+  x: number;
+  y: number;
+  width?: number;
+  ohms: number;
+  caption: string;
+  value: string;
+}) {
+  const bands = resistorBandColors(ohms);
+  const bodyW = width * 0.62;
+  const bodyX = x - bodyW / 2;
+  return (
+    <g className="art-resistor" pointerEvents="none">
+      <line x1={x - width / 2} y1={y} x2={x + width / 2} y2={y} className="art-lead" />
+      <rect x={bodyX} y={y - 16} width={bodyW} height={32} rx={8} className="art-resistor-body" />
+      {bands.map((fill, i) => (
+        <rect key={i} x={bodyX + 10 + i * 16} y={y - 16} width={7} height={32} fill={fill} />
+      ))}
+      <text x={x} y={y - 24} textAnchor="middle" className="component-label">{caption}</text>
+      <text x={x} y={y + 36} textAnchor="middle" className="component-value">{value}</text>
+    </g>
+  );
+}
+
+export function Rheostat({
+  x,
+  y,
+  ohms,
+  min = 1,
+  max = 10000,
+  caption,
+  value,
+}: {
+  x: number;
+  y: number;
+  ohms: number;
+  min?: number;
+  max?: number;
+  caption: string;
+  value: string;
+}) {
+  const span = Math.log(max) - Math.log(min);
+  const t = Math.max(0, Math.min(1, (Math.log(Math.max(ohms, min)) - Math.log(min)) / span));
+  const angle = -130 + t * 260;
+  return (
+    <g className="art-rheostat" pointerEvents="none">
+      <rect x={x - 78} y={y - 28} width={156} height={56} rx={10} className="art-case" />
+      {Array.from({ length: 11 }, (_, i) => (
+        <line key={i} x1={x - 58 + i * 8} y1={y - 14} x2={x - 50 + i * 8} y2={y + 14} className="art-winding" />
+      ))}
+      <line x1={x - 62 + t * 88} y1={y - 22} x2={x - 48 + t * 88} y2={y + 8} className="art-wiper" />
+      <g transform={`translate(${x + 62} ${y}) rotate(${angle})`}>
+        <circle r={16} className="art-knob" />
+        <rect x={-2} y={-14} width={4} height={12} rx={1} fill="#f4f1ea" />
+      </g>
+      <text x={x - 8} y={y - 36} textAnchor="middle" className="component-label">{caption}</text>
+      <text x={x - 8} y={y + 46} textAnchor="middle" className="component-value">{value}</text>
+    </g>
+  );
+}
+
+export function DcSource({
+  x,
+  y,
+  volts,
+  maxVolts,
+  caption,
+}: {
+  x: number;
+  y: number;
+  volts: number;
+  maxVolts: number;
+  caption: string;
+}) {
+  const t = Math.max(0, Math.min(1, maxVolts > 0 ? volts / maxVolts : 0));
+  const angle = -120 + t * 240;
+  return (
+    <g className="art-source" pointerEvents="none">
+      <rect x={x} y={y} width={120} height={120} rx={12} className="art-case" />
+      <rect x={x + 8} y={y + 8} width={104} height={104} rx={8} className="art-case-inset" />
+      <g transform={`translate(${x + 60} ${y + 62}) rotate(${angle})`}>
+        <circle r={28} className="art-knob" />
+        <rect x={-3} y={-24} width={6} height={16} rx={2} fill="#f4f1ea" />
+      </g>
+      <text x={x + 28} y={y + 28} className="component-label">+</text>
+      <text x={x + 28} y={y + 100} className="component-label">−</text>
+      <text x={x + 60} y={y + 136} textAnchor="middle" className="component-value">{caption}</text>
+    </g>
+  );
+}
+
+export function AnalogMeter({
+  x,
+  y,
+  amperes,
+  caption,
+  readout,
+}: {
+  x: number;
+  y: number;
+  amperes: number;
+  caption: string;
+  readout: string;
+}) {
+  const fullScale = 200e-6;
+  const smoothed = useSmoothed(Number.isFinite(amperes) ? amperes : 0);
+  const clamped = Math.max(-1, Math.min(1, smoothed / fullScale));
+  const angle = clamped * 62;
+  const cx = x + 70;
+  const cy = y + 58;
+  return (
+    <g className="art-meter" pointerEvents="none">
+      <rect x={x} y={y} width={140} height={108} rx={12} className="art-case" />
+      <circle cx={cx} cy={cy} r={46} className="art-dial" />
+      {[-60, -30, 0, 30, 60].map((deg) => (
+        <line
+          key={deg}
+          x1={cx + Math.sin((deg * Math.PI) / 180) * 34}
+          y1={cy - Math.cos((deg * Math.PI) / 180) * 34}
+          x2={cx + Math.sin((deg * Math.PI) / 180) * 42}
+          y2={cy - Math.cos((deg * Math.PI) / 180) * 42}
+          className="art-tick"
+        />
+      ))}
+      <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: `${cx}px ${cy}px` }} className="meter-needle">
+        <polygon points={`${cx - 3},${cy + 6} ${cx + 3},${cy + 6} ${cx},${cy - 40}`} fill="#b71c1c" />
+        <circle cx={cx} cy={cy} r={4} fill="#3e342c" />
+      </g>
+      <text x={cx} y={y + 18} textAnchor="middle" className="component-label">{caption}</text>
+      <text x={cx} y={y + 100} textAnchor="middle" className="component-value">{readout}</text>
+    </g>
+  );
+}
+
+export function SlideWire({
+  x0,
+  x1,
+  y,
+  label,
+}: {
+  x0: number;
+  x1: number;
+  y: number;
+  label: string;
+}) {
+  const ticks = Array.from({ length: 11 }, (_, i) => x0 + ((x1 - x0) * i) / 10);
+  return (
+    <g className="art-slidewire" pointerEvents="none">
+      <rect x={x0 - 16} y={y - 28} width={x1 - x0 + 32} height={64} rx={8} className="art-wood" />
+      <line x1={x0} y1={y} x2={x1} y2={y} className="art-nichrome" />
+      <line x1={x0} y1={y - 1.2} x2={x1} y2={y - 1.2} className="art-nichrome-sheen" />
+      {ticks.map((tx, i) => (
+        <g key={tx}>
+          <line x1={tx} y1={y + 8} x2={tx} y2={y + (i % 5 === 0 ? 20 : 14)} className="art-tick" />
+          {i % 5 === 0 ? (
+            <text x={tx} y={y + 32} textAnchor="middle" className="component-value">{i * 10}</text>
+          ) : null}
+        </g>
+      ))}
+      <text x={(x0 + x1) / 2} y={y - 34} textAnchor="middle" className="component-label">{label}</text>
+    </g>
+  );
+}
+
+export function BusBar({ x1, x2, y }: { x1: number; x2: number; y: number }) {
+  return (
+    <g pointerEvents="none">
+      <rect x={x1} y={y - 6} width={x2 - x1} height={12} rx={4} className="art-bus" />
+    </g>
+  );
+}
+
+/** Shared lamp for later labs. Brightness follows forward current. */
+export function LedLamp({
+  cx,
+  cy,
+  color,
+  currentA,
+  maxA = 0.03,
+}: {
+  cx: number;
+  cy: number;
+  color: string;
+  currentA: number;
+  maxA?: number;
+}) {
+  const forward = Math.max(0, currentA);
+  const glow = Math.max(0, Math.min(1, forward / maxA));
+  const lit = glow > 0.02;
+  return (
+    <g className="art-led" pointerEvents="none">
+      {lit ? <circle cx={cx} cy={cy} r={16 + glow * 14} fill={color} opacity={0.18 + glow * 0.45} /> : null}
+      <circle cx={cx} cy={cy - 6} r={11} fill={lit ? color : '#2c333c'} opacity={lit ? 0.45 + glow * 0.55 : 1} />
+      <path d={`M ${cx - 8} ${cy + 4} L ${cx} ${cy - 8} L ${cx + 8} ${cy + 4} Z`} fill={lit ? color : '#445'} />
+      <line x1={cx - 10} y1={cy + 16} x2={cx - 4} y2={cy + 6} className="art-lead" />
+      <line x1={cx + 10} y1={cy + 16} x2={cx + 4} y2={cy + 6} className="art-lead" />
+    </g>
+  );
+}

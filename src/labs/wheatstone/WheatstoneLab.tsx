@@ -6,6 +6,7 @@ import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { ReportView, type ReportFields } from '../../core/components/ReportView';
+import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire } from '../../core/components/standArt';
 import { TerminalStand } from '../../core/components/TerminalStand';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
@@ -286,8 +287,9 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('wheatstone.stand')}</h2>
-          <div className="stand-frame">
+          <div className="stand-frame stand-bench">
             <TerminalStand
+              variant="bench"
               svgRef={svgRef}
               terminals={(Object.keys(positions) as TerminalId[]).map((id) => ({
                 id,
@@ -310,42 +312,31 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 dragging.current = false;
               }}
             >
-              <rect x="60" y="330" width="120" height="120" rx="10" className="component-body" />
-              <text x="120" y="382" textAnchor="middle" className="component-label">+</text>
-              <text x="120" y="428" textAnchor="middle" className="component-label">−</text>
-              <text x="120" y="470" textAnchor="middle" className="component-value">{t('wheatstone.sourceVoltage')}</text>
-
-              <rect x="300" y="150" width="150" height="54" rx="10" className="component-body" />
-              <text x="375" y="175" textAnchor="middle" className="component-label">Rx</text>
-              <text x="375" y="196" textAnchor="middle" className="component-value">{rxOption.label}</text>
-
-              <rect x="620" y="150" width="180" height="54" rx="10" className="component-body" />
-              <text x="710" y="175" textAnchor="middle" className="component-label">R</text>
-              <text x="710" y="196" textAnchor="middle" className="component-value">{formatOhm(Math.max(rOhm, 0.1))}</text>
-
-              <rect x="500" y="300" width="120" height="70" rx="10" className="component-body" />
-              <text x="560" y="330" textAnchor="middle" className="component-label">{t('wheatstone.galvanometer')}</text>
-              <text x="560" y="352" textAnchor="middle" className="component-value">{formatVolt(galvVoltageDisplay)}</text>
-
-              <rect x="260" y="470" width="480" height="60" rx="10" className="component-body" />
-              <text x="500" y="506" textAnchor="middle" className="component-label">{t('wheatstone.wire')}</text>
-
-              <line x1="470" y1="120" x2="610" y2="120" stroke="#33415c" strokeWidth="4" />
-              {(['Ta', 'Tb', 'Tc'] as TerminalId[]).map((id) => (
-                <text key={id} x={positions[id].x} y={104} textAnchor="middle" className="terminal-label">{TERMINAL_LABELS[id]}</text>
-              ))}
+              <DcSource x={60} y={300} volts={sourceVoltage} maxVolts={MAX_SOURCE_VOLTAGE} caption={t('wheatstone.sourceVoltage')} />
+              <AxialResistor x={375} y={168} ohms={rxOption.value} caption="Rx" value={rxOption.label} />
+              <Rheostat x={710} y={168} ohms={Math.max(rOhm, 0.1)} caption="R" value={formatOhm(Math.max(rOhm, 0.1))} />
+              <AnalogMeter
+                x={490}
+                y={268}
+                amperes={galvCurrentDisplay}
+                caption={t('wheatstone.galvanometer')}
+                readout={formatVolt(galvVoltageDisplay)}
+              />
+              <SlideWire x0={WIRE_GEOMETRY.x0} x1={WIRE_GEOMETRY.x1} y={WIRE_GEOMETRY.y} label={t('wheatstone.wire')} />
+              <BusBar x1={470} x2={610} y={120} />
 
               <g
                 onPointerDown={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   dragging.current = true;
-                  (e.target as Element).setPointerCapture?.(e.pointerId);
+                  (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
                 }}
                 style={{ cursor: 'grab' }}
               >
-                <path d={`M ${contactX - 12} 470 L ${contactX + 12} 470 L ${contactX} 452 Z`} fill="#1f6feb" />
-                <text x={contactX} y={440} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
+                <rect x={contactX - 20} y={WIRE_GEOMETRY.y - 36} width={40} height={52} fill="transparent" />
+                <path d={`M ${contactX - 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 5} ${WIRE_GEOMETRY.y + 8} L ${contactX - 5} ${WIRE_GEOMETRY.y + 8} Z`} fill="#c5ced6" stroke="#2c343c" strokeWidth="1.2" />
+                <text x={contactX} y={WIRE_GEOMETRY.y - 42} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
               </g>
             </TerminalStand>
           </div>
