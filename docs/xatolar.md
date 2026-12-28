@@ -184,3 +184,26 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q7 | tegishli emas | Grafik o'lchov nuqtalari emas — model seriyalari |
 | Q8 | OK | LineChart model seriyasi grafigi (o'lchov nuqtalari chizig'i yo'q) |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; UE: E→pastki shina, UK: C→yuqori shina — topologiya farqi vizual |
+
+### ce-amplifier (commit: dizayn, CE stend + jonli ossillograf)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar komponent label'larida, ustma-ushmaydi |
+| X2 | OK | R1/R2/Rc/Re/Rv/C1/C2/Ce alohida elementlarda o'z label'lari bilan; gen ~/'1 kHz'/mV alohida |
+| X3 | OK | Bitta panel sxemasi; sim yo'llari to'g'ri burchakli, B/C/E pufaklari korpus tagida, simlar bilan kesishmaydi |
+| X4 | OK | Barcha elementlar zanjirda: gen→C1→bazaviy tugun (R1↑+9V, R2↓GND)→BD137; C→Rc→+9V, E→Re ∥ (Rv+Ce)→GND; C→C2→Ua→scope CH2 |
+| X5 | OK | Generatorda LCD'da kirish amplitudasi (mV pp); scope'da CH1/CH2 belgilari |
+| X6 | OK | variant="bench" — shriftlar 16/17/14 px |
+| X7 | OK | Kontent y≈50–600; scope o'ngda, elementlar chapda/markazda |
+| X8 | OK | BD137 = TO-126 uslubidagi yassi plastik korpus (to'q kulrang, vint teshigi, BD137/NPN yozuvi); rezistorlar qiymatga mos rangli halqali (AxialResistor + resistorBandColors); kondensatorlar elektrolit konval (C1/C2 gorizontal, Ce vertikal) |
+| S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bir tekis sim yo'llari, element ichki uchlaridan o'tmaydi |
+| Q1 | OK | Model har doim ishlaydi — uzuq holati yo'q; scope har doim jonli |
+| Q2 | OK | Scope izlari inputPp/out.pp/clipped dan to'g'ridan-to'g'ri (model amplitudalari); gen mV o'qishi inputPp ga bog'liq |
+| Q3 | OK | Scope'da CH1 (ko'k, kirish) / CH2 (qizil, teskari faza, clipping'da qirqilgan); birliklar aniq |
+| Q4 | OK | Ogohlantirishlar side panelda saqlandi; scope'da clipping vizual ko'rinadi |
+| Q5 | OK | Jadvallar o'zgarmadi |
+| Q6 | OK | overcurrent flag'i yo'q — clipping scope'da ko'rinadi |
+| Q7 | OK | ce.modelNote saqlandi |
+| Q8 | OK | Scope chiziqlari model to'lqin shakli (sinus, model amplitudasi) — PDF o'lchov seriyasi emas; chiziq + nuqta ko'rsatadi |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; scope model qiymatlarini masshtablaydi, davr 1 kHz sobit |

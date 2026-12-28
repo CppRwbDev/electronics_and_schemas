@@ -39,3 +39,28 @@ test('ce-amplifier: PDF fig.5 circuit, gain ~10 at Rv=10k / ~150 at Rv→0, repo
   await expect(page.getByText('Talaba ismi')).toBeVisible();
   await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
 });
+
+test('ce-amplifier: bench stand art — PDF parts, live oscilloscope traces', async ({ page }) => {
+  await page.goto('/#/lab/ce-amplifier');
+
+  const stand = page.getByTestId('ce-schematic');
+  await expect(stand).toBeVisible();
+  // PDF fig.5 parts with real bodies and value labels
+  for (const label of ['BD137', 'R1', '47 kΩ', 'R2 47k var', 'Rc 10k', 'Re 1k', 'Rv 10k var', 'C1', '47 µF', 'C2', '100 µF', 'Ce', '470 µF', '1 kHz']) {
+    await expect(stand.getByText(label, { exact: false }).first()).toBeVisible();
+  }
+  // value-coded resistor bands are drawn
+  const bands = await stand.locator('rect[fill]').count();
+  expect(bands).toBeGreaterThan(10);
+
+  // oscilloscope screen shows two model-driven traces
+  const scope = page.getByTestId('ce-scope');
+  await expect(scope.locator('polyline')).toHaveCount(2);
+  const ch2 = scope.locator('polyline').nth(1);
+  const ptsBefore = await ch2.getAttribute('points');
+
+  // input amplitude change is reflected on the generator readout and CH2 trace
+  await page.getByLabel('Kirish Ue,ss').fill('120');
+  await expect(stand.getByText('120 mV')).toBeVisible();
+  await expect.poll(async () => ch2.getAttribute('points')).not.toBe(ptsBefore);
+});

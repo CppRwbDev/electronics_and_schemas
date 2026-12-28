@@ -4,6 +4,7 @@ import { Button } from '../../core/components/Button';
 import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { TerminalStand } from '../../core/components/TerminalStand';
+import { AxialResistor, resistorBandColors } from '../../core/components/standArt';
 import { ReportView, useReportFields } from '../../core/components/ReportView';
 import { formatAmpere, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
@@ -17,83 +18,180 @@ interface Saved {
   inputPpMv: number;
 }
 
-function Schematic({ t }: { t: (k: string) => string }) {
-  const res = '#f0b429';
+const CE_WIRE = '#33415c';
+const CE_RAIL = '#64748b';
+
+function ceWire(d: string) {
+  return <path d={d} fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />;
+}
+
+function ResistorV({
+  x, y1, y2, ohms, label, wiper = false,
+}: {
+  x: number; y1: number; y2: number; ohms: number; label: string; wiper?: boolean;
+}) {
+  const bands = resistorBandColors(ohms);
+  const h = y2 - y1;
+  const by = y1 + h * 0.22;
+  const bh = h * 0.56;
+  const my = (y1 + y2) / 2;
   return (
-    <>
+    <g pointerEvents="none">
+      <line x1={x} y1={y1} x2={x} y2={by} className="art-lead" />
+      <line x1={x} y1={by + bh} x2={x} y2={y2} className="art-lead" />
+      <rect x={x - 13} y={by} width={26} height={bh} rx={7} className="art-resistor-body" />
+      {bands.map((fill, i) => (
+        <rect key={i} x={x - 13} y={by + 5 + i * ((bh - 10) / 3)} width={26} height={4} fill={fill} />
+      ))}
+      {wiper ? <path d={`M${x + 13} ${my} L${x + 26} ${my - 12}`} stroke="#222" strokeWidth="2.4" strokeLinecap="round" /> : null}
+      <text x={x + 24} y={my + 4} className="component-value">{label}</text>
+    </g>
+  );
+}
+
+function CapCan({ x, y, w, h, label, uf }: { x: number; y: number; w: number; h: number; label: string; uf: string }) {
+  return (
+    <g pointerEvents="none">
+      <rect x={x} y={y} width={w} height={h} rx={7} fill="#cfd6dd" stroke="#6d543c" strokeWidth="1.5" />
+      <ellipse cx={x + w} cy={y + h / 2} rx={7} ry={h / 2} fill="#cfd6dd" stroke="#6d543c" strokeWidth="1.5" />
+      <rect x={x + 8} y={y + 2} width={6} height={h - 4} fill="#8a4b2a" />
+      <text x={x + w / 2 + 4} y={y - 8} textAnchor="middle" className="component-value">{label}</text>
+      <text x={x + w / 2 + 4} y={y + h + 17} textAnchor="middle" className="component-value">{uf}</text>
+    </g>
+  );
+}
+
+function Schematic({
+  t, inputPp, outputPp, clipped,
+}: {
+  t: (k: string) => string;
+  inputPp: number;
+  outputPp: number;
+  clipped: boolean;
+}) {
+  const node = (x: number, y: number) => <circle key={`${x}-${y}`} cx={x} cy={y} r={3} fill={CE_WIRE} />;
+  // oscilloscope screen traces, driven by the model amplitudes
+  const SX0 = 782;
+  const SX1 = 958;
+  const SMID = 220;
+  const SN = 140;
+  const sScale = (176 * 0.42) / Math.max(outputPp / 2, inputPp / 2, 0.001);
+  const trace = (pp: number, invert: boolean, cap?: number) => {
+    const pts: string[] = [];
+    const amp = pp / 2;
+    for (let k = 0; k <= SN; k += 1) {
+      const ph = (k / SN) * 2 * Math.PI;
+      let y = Math.sin(ph) * amp * (invert ? -1 : 1);
+      if (cap !== undefined) y = Math.max(-cap, Math.min(cap, y));
+      pts.push(`${SX0 + (k / SN) * (SX1 - SX0)},${SMID - y * sScale}`);
+    }
+    return pts.join(' ');
+  };
+  const outCap = clipped ? (outputPp / 2) * 0.92 : undefined;
+  return (
+    <g data-testid="ce-schematic">
       {/* supply rails */}
-      <line x1="120" y1="90" x2="120" y2="560" stroke="#64748b" strokeWidth="3" />
-      <text x="100" y="80" textAnchor="middle" className="component-value">+9 V</text>
-      <line x1="120" y1="560" x2="880" y2="560" stroke="#64748b" strokeWidth="3" />
-      <text x="100" y="585" textAnchor="middle" className="component-value">GND</text>
-      {/* R1 bias top */}
-      <line x1="120" y1="140" x2="300" y2="140" stroke="#33415c" strokeWidth="2" />
-      <rect x="300" y="128" width="80" height="24" rx="4" fill="none" stroke={res} strokeWidth="2" />
-      <text x="340" y="118" textAnchor="middle" className="component-value">R1 47k</text>
-      <line x1="380" y1="140" x2="470" y2="140" stroke="#33415c" strokeWidth="2" />
-      <line x1="470" y1="140" x2="470" y2="330" stroke="#33415c" strokeWidth="2" />
-      {/* R2 bias bottom */}
-      <line x1="470" y1="330" x2="470" y2="430" stroke="#33415c" strokeWidth="2" />
-      <rect x="458" y="430" width="24" height="80" rx="4" fill="none" stroke={res} strokeWidth="2" />
-      <text x="500" y="475" className="component-value">R2 47k</text>
-      <line x1="470" y1="510" x2="470" y2="560" stroke="#33415c" strokeWidth="2" />
-      <line x1="470" y1="560" x2="120" y2="560" stroke="#33415c" strokeWidth="2" />
-      {/* input coupling cap C1 + generator */}
-      <rect x="60" y="300" width="110" height="70" rx="10" className="component-body" />
-      <text x="115" y="330" textAnchor="middle" className="component-label">~</text>
-      <text x="115" y="352" textAnchor="middle" className="component-value">1 kHz</text>
-      <line x1="170" y1="335" x2="240" y2="335" stroke="#33415c" strokeWidth="2" />
-      <line x1="240" y1="335" x2="240" y2="300" stroke="#33415c" strokeWidth="2" />
-      <line x1="215" y1="300" x2="265" y2="300" stroke="#33415c" strokeWidth="3" />
-      <line x1="215" y1="318" x2="265" y2="318" stroke="#33415c" strokeWidth="3" />
-      <line x1="265" y1="318" x2="265" y2="330" stroke="#33415c" strokeWidth="2" />
-      <line x1="265" y1="330" x2="380" y2="330" stroke="#33415c" strokeWidth="2" />
-      <line x1="380" y1="315" x2="380" y2="345" stroke="#33415c" strokeWidth="3" />
-      <line x1="393" y1="315" x2="393" y2="345" stroke="#33415c" strokeWidth="3" />
-      <line x1="393" y1="330" x2="470" y2="330" stroke="#33415c" strokeWidth="2" />
-      <text x="386" y="308" textAnchor="middle" className="component-value">C1 47µ</text>
-      {/* transistor */}
-      <circle cx="620" cy="330" r="75" className="component-body" />
-      <text x="620" y="322" textAnchor="middle" className="component-label">VT</text>
-      <text x="620" y="342" textAnchor="middle" className="component-value">BD137</text>
-      <line x1="620" y1="255" x2="620" y2="405" stroke="#33415c" strokeWidth="2" />
-      <line x1="545" y1="330" x2="695" y2="330" stroke="#33415c" strokeWidth="2" />
-      {/* base lead to bias node */}
-      <line x1="470" y1="330" x2="545" y2="330" stroke="#33415c" strokeWidth="2" />
-      <text x="700" y="250" textAnchor="middle" className="component-label">B</text>
-      <text x="700" y="340" textAnchor="middle" className="component-label">E</text>
-      <text x="700" y="430" textAnchor="middle" className="component-label">C</text>
-      {/* collector: Rc to +rail */}
-      <line x1="695" y1="330" x2="760" y2="330" stroke="#33415c" strokeWidth="2" />
-      <line x1="760" y1="330" x2="760" y2="140" stroke="#33415c" strokeWidth="2" />
-      <rect x="748" y="180" width="24" height="80" rx="4" fill="none" stroke={res} strokeWidth="2" />
-      <text x="800" y="225" className="component-value">Rc 10k</text>
-      <line x1="760" y1="140" x2="120" y2="140" stroke="#33415c" strokeWidth="2" />
-      {/* emitter node: Re=1k to gnd, parallel branch Rv=10k var + Ce=470µF */}
-      <line x1="620" y1="405" x2="620" y2="470" stroke="#33415c" strokeWidth="2" />
-      <line x1="620" y1="470" x2="740" y2="470" stroke="#33415c" strokeWidth="2" />
-      <rect x="608" y="470" width="24" height="80" rx="4" fill="none" stroke={res} strokeWidth="2" />
-      <text x="580" y="515" textAnchor="end" className="component-value">Re 1k</text>
-      <line x1="620" y1="550" x2="620" y2="560" stroke="#33415c" strokeWidth="2" />
-      <line x1="620" y1="560" x2="120" y2="560" stroke="#33415c" strokeWidth="2" />
-      {/* Rv + Ce series branch */}
-      <line x1="740" y1="470" x2="740" y2="486" stroke="#33415c" strokeWidth="2" />
-      <rect x="728" y="486" width="24" height="42" rx="4" fill="none" stroke={res} strokeWidth="2" />
-      <line x1="740" y1="528" x2="740" y2="540" stroke="#33415c" strokeWidth="2" />
-      <line x1="725" y1="540" x2="755" y2="540" stroke="#33415c" strokeWidth="3" />
-      <line x1="725" y1="553" x2="755" y2="553" stroke="#33415c" strokeWidth="3" />
-      <line x1="740" y1="553" x2="740" y2="560" stroke="#33415c" strokeWidth="2" />
-      <text x="775" y="512" className="component-value">Rv 10k</text>
-      <text x="775" y="548" className="component-value">Ce 470µ</text>
-      {/* output coupling cap C2 */}
-      <line x1="760" y1="330" x2="845" y2="330" stroke="#33415c" strokeWidth="2" />
-      <line x1="845" y1="315" x2="845" y2="345" stroke="#33415c" strokeWidth="3" />
-      <line x1="858" y1="315" x2="858" y2="345" stroke="#33415c" strokeWidth="3" />
-      <line x1="858" y1="330" x2="920" y2="330" stroke="#33415c" strokeWidth="2" />
-      <text x="851" y="308" textAnchor="middle" className="component-value">C2 100µ</text>
-      <text x="950" y="320" textAnchor="middle" className="component-value">Ua</text>
-      <text x="340" y="590" textAnchor="middle" className="component-value">{t('ce.caption')}</text>
-    </>
+      <line x1="110" y1="80" x2="110" y2="555" stroke={CE_RAIL} strokeWidth="3" />
+      <text x="96" y="72" textAnchor="middle" className="component-value">+9 V</text>
+      <line x1="110" y1="555" x2="960" y2="555" stroke={CE_RAIL} strokeWidth="3" />
+      <text x="96" y="580" textAnchor="middle" className="component-value">GND</text>
+
+      {/* wiring (PDF fig.5 topology) */}
+      <g>
+        {ceWire('M160 330 H190')}
+        {ceWire('M249 330 H430')}
+        {ceWire('M300 200 V430')}
+        {ceWire('M155 200 H110')}
+        {ceWire('M300 200 H295')}
+        {ceWire('M300 510 V555')}
+        {ceWire('M640 510 V555')}
+        {ceWire('M520 250 H660 V230')}
+        {ceWire('M660 160 V140 H110')}
+        {ceWire('M600 250 V290')}
+        {ceWire('M600 290 H636')}
+        {ceWire('M703 290 H760')}
+        {ceWire('M530 360 V430')}
+        {ceWire('M530 430 H790')}
+        {ceWire('M790 430 V450')}
+        {ceWire('M790 500 V505')}
+        {ceWire('M790 553 V555')}
+        {ceWire('M60 290 V50 H870 V110')}
+        {node(300, 330)}
+        {node(295, 200)}
+        {node(110, 200)}
+        {node(110, 140)}
+        {node(600, 250)}
+        {node(640, 430)}
+        {node(790, 430)}
+      </g>
+
+      {/* signal generator */}
+      <g className="art-source" pointerEvents="none">
+        <rect x="40" y="290" width="120" height="76" rx="10" className="art-case" />
+        <rect x="48" y="298" width="104" height="60" rx="6" className="art-case-inset" />
+        <text x="100" y="316" textAnchor="middle" className="component-label">~</text>
+        <text x="100" y="334" textAnchor="middle" className="component-value">1 kHz</text>
+        <text x="100" y="352" textAnchor="middle" className="component-value">{(inputPp * 1000).toFixed(0)} mV</text>
+      </g>
+
+      {/* coupling capacitors */}
+      <CapCan x={190} y={312} w={52} h={36} label="C1" uf="47 µF" />
+      <CapCan x={636} y={272} w={60} h={36} label="C2" uf="100 µF" />
+      <g pointerEvents="none">
+        <rect x="777" y="505" width="26" height="48" rx="6" fill="#cfd6dd" stroke="#6d543c" strokeWidth="1.5" />
+        <ellipse cx="790" cy="505" rx="13" ry="6" fill="#cfd6dd" stroke="#6d543c" strokeWidth="1.5" />
+        <rect x="782" y="507" width="5" height="44" fill="#8a4b2a" />
+        <text x="806" y="528" className="component-value">Ce</text>
+        <text x="806" y="546" className="component-value">470 µF</text>
+      </g>
+
+      {/* bias + collector + emitter resistors */}
+      <AxialResistor x={225} y={200} width={140} ohms={47000} caption="R1" value="47 kΩ" />
+      <ResistorV x={300} y1={430} y2={510} ohms={47000} label="R2 47k var" wiper />
+      <ResistorV x={660} y1={160} y2={230} ohms={10000} label="Rc 10k" />
+      <ResistorV x={640} y1={430} y2={510} ohms={1000} label="Re 1k" />
+      <ResistorV x={790} y1={450} y2={500} ohms={10000} label="Rv 10k var" wiper />
+
+      {/* BD137 TO-126 style flat case */}
+      <g data-testid="ce-transistor">
+        <rect x="455" y="275" width="90" height="85" rx="8" fill="#3d4752" stroke="#232a31" strokeWidth="1.6" />
+        <circle cx="500" cy="296" r="7" fill="#14181d" stroke="#4a545e" strokeWidth="1.4" />
+        <text x="500" y="330" textAnchor="middle" className="art-marking">BD137</text>
+        <text x="500" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 11 }}>NPN</text>
+        <path d="M455 330 H430" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
+        <path d="M520 275 V250" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
+        <path d="M530 360 V430" stroke="#b87333" strokeWidth="3" strokeLinecap="round" />
+        <text x="441" y="322" textAnchor="middle" className="component-label">B</text>
+        <text x="512" y="262" textAnchor="middle" className="component-label">C</text>
+        <text x="520" y="418" textAnchor="middle" className="component-label">E</text>
+      </g>
+
+      {/* oscilloscope: screen traces follow the model amplitudes */}
+      <g data-testid="ce-scope">
+        <rect x="760" y="110" width="220" height="300" rx="12" className="art-case" />
+        <rect x="782" y="140" width="176" height="160" rx="4" fill="#10161c" stroke="#2c343c" strokeWidth="1.6" />
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} x1="782" y1={140 + 160 * f} x2="958" y2={140 + 160 * f} stroke="#26313c" strokeWidth="1" />
+        ))}
+        {[0.2, 0.4, 0.6, 0.8].map((f) => (
+          <line key={f} x1={782 + 176 * f} y1="140" x2={782 + 176 * f} y2="300" stroke="#26313c" strokeWidth="1" />
+        ))}
+        <line x1="782" y1="220" x2="958" y2="220" stroke="#33415c" strokeWidth="1" strokeDasharray="4 4" />
+        <polyline points={trace(inputPp, false)} fill="none" stroke="#1f77b4" strokeWidth="1.6" />
+        <polyline points={trace(outputPp, true, outCap)} fill="none" stroke="#d62728" strokeWidth="1.8" />
+        <text x="792" y="132" className="component-value">CH1</text>
+        <text x="880" y="132" className="component-value">CH2</text>
+        <circle cx="870" cy="110" r="4" fill="#1f77b4" />
+        {([812, 892] as const).map((kx) => (
+          <g key={kx}>
+            <circle cx={kx} cy="392" r="12" className="art-knob" />
+            <line x1={kx} y1="384" x2={kx} y2="392" stroke="#f4f1ea" strokeWidth="2" />
+          </g>
+        ))}
+      </g>
+      <text x="742" y="280" textAnchor="middle" className="component-value">Ua</text>
+      <text x="500" y="600" textAnchor="middle" className="component-value">{t('ce.caption')}</text>
+    </g>
   );
 }
 
@@ -175,7 +273,7 @@ export default function CeAmplifierLab({ storage, noise, t }: LabPageProps) {
       <ReportView
         title={t('labs.ce-amplifier.title')}
         goal={t('ce.goal')}
-        schematic={<Schematic t={t} />}
+        schematic={<Schematic t={t} inputPp={inputPp} outputPp={out.pp} clipped={out.clipped} />}
         report={report}
         onReportChange={setReport}
         onBack={() => setShowReport(false)}
@@ -206,8 +304,8 @@ export default function CeAmplifierLab({ storage, noise, t }: LabPageProps) {
         <section className="panel">
           <h2>{t('ce.stand')}</h2>
           <div className="stand-frame">
-            <TerminalStand terminals={[]} wires={[]} onTerminalClick={() => undefined}>
-              <Schematic t={t} />
+            <TerminalStand variant="bench" terminals={[]} wires={[]} onTerminalClick={() => undefined}>
+              <Schematic t={t} inputPp={inputPp} outputPp={out.pp} clipped={out.clipped} />
             </TerminalStand>
           </div>
         </section>
