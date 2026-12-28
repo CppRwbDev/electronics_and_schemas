@@ -17,7 +17,6 @@ import {
   ccOutputSeries,
   CC_INPUT_UCE_PRESETS,
   CC_OUTPUT_IB_PRESETS_UA,
-  effectiveBeta,
   inputPoint,
   inputSeries,
   MP42_BETA_DEFAULT,
@@ -174,16 +173,18 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
 
       {/* wiring: UE -> emitter to bottom rail; UK -> collector to top rail.
           The I_C/I_E meter is in series: transistor -> meter -> output source. */}
+      {/* wiring keeps clear of the can: UE -> C-I_C-Uce"−" / "+"->E rail;
+          UK -> E-I_E-Uek"+" / Uek"−"->top rail->C (drops beside the can) */}
       {cc ? (
         <g>
-          {standWire('M650 412 V115')}
-          {standWire('M590 412 V475 H815 V338 H790')}
+          {standWire('M590 412 V458 H700')}
+          {standWire('M820 458 H985 V312 H972 Q962 302 952 312 H890 V320')}
+          {standWire('M680 115 V445 H650 V412')}
           {standWire('M620 412 V445 H602 Q590 431 578 445 H360 V338 H330')}
           {standWire('M110 320 V295 H195 V338 H210')}
           {standWire('M110 416 V432 H40 V115')}
-          {standWire('M890 320 V260 H630 V338 H670')}
           {standWire('M890 416 V432 H965 V115')}
-          {node(650, 115)}
+          {node(680, 115)}
           {node(40, 115)}
           {node(965, 115)}
         </g>
@@ -191,8 +192,8 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
         <g>
           {standWire('M590 412 V535')}
           {standWire('M620 412 V430 H602 Q590 416 578 430 H360 V338 H330')}
-          {standWire('M650 412 V470 H815 V338 H790')}
-          {standWire('M670 338 H630 V260 H890 V320')}
+          {standWire('M650 412 V458 H700')}
+          {standWire('M820 458 H878 Q888 448 898 458 H985 V312 H890 V320')}
           {standWire('M110 320 V295 H195 V338 H210')}
           {standWire('M110 416 V535')}
           {standWire('M890 416 V535')}
@@ -211,7 +212,7 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
         readout={view?.ibText ?? dash} testid="bjtc-meter-ib"
       />
       <PanelMeter
-        x={670} y={280} caption={view?.ioCaption ?? 'I_C'} unit="mA"
+        x={700} y={400} caption={view?.ioCaption ?? 'I_C'} unit="mA"
         value={view?.ioMa ?? 0} max={60}
         readout={view?.ioText ?? dash} testid="bjtc-meter-io"
       />
@@ -234,7 +235,7 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
         {([590, 620, 650] as const).map((lx) => (
           <g key={lx}>
             <rect x={lx - 6} y="352" width="12" height="30" rx="6" fill="#d7ecf5" fillOpacity="0.85" stroke="#7fa8c9" strokeWidth="1.3" />
-            <path d={`M${lx} 350 V406`} stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+            <path d={`M${lx} 350 V412`} stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
           </g>
         ))}
       </g>
@@ -277,6 +278,8 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
   const ccInPt = useMemo(() => ccInputPoint(p, ccInUbkMv / 1000, ccInUek), [p, ccInUbkMv, ccInUek]);
   const ccOutPt = useMemo(() => ccOutputPoint(p, ccOutIbUa * 1e-6, ccOutUek), [p, ccOutIbUa, ccOutUek]);
 
+  const isCc = mode === 'ccInput' || mode === 'ccOutput';
+  const isInputMode = mode === 'ceInput' || mode === 'ccInput';
   const live = mode === 'ceInput'
     ? { ube: inputPt.ube, uce: inputPt.uce, ib: inputPt.ib, ic: inputPt.ic, ibTarget: NaN }
     : mode === 'ceOutput'
@@ -285,12 +288,12 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
         ? { ube: ccInPt.ube, uce: ccInPt.uek, ib: ccInPt.ib, ic: ccInPt.ic, ibTarget: NaN }
         : { ube: ccOutPt.ube, uce: ccOutPt.uek, ib: ccOutPt.ib, ic: ccOutPt.ie - ccOutPt.ib, ibTarget: ccOutIbUa * 1e-6 };
   const ieLive = live.ib + live.ic; // |Ie| = |Ib| + |Ic| in all modes
-  const betaEff = effectiveBeta(live.ib, live.ic);
 
   const ibD = addNoise(live.ib, { enabled: noise.enabled, seed: noise.seed, key: 'bjtc-ib', relative: 0.015, absolute: 1e-8 });
   const icD = addNoise(live.ic, { enabled: noise.enabled, seed: noise.seed, key: 'bjtc-ic', relative: 0.015, absolute: 1e-7 });
   const ieD = addNoise(ieLive, { enabled: noise.enabled, seed: noise.seed, key: 'bjtc-ie', relative: 0.015, absolute: 1e-7 });
-  const betaD = addNoise(betaEff, { enabled: noise.enabled, seed: noise.seed, key: 'bjtc-beta', relative: 0.02, absolute: 0.2 });
+  // beta from the displayed (noisy) currents: UE beta=Ic/Ib, UK beta=Ie/Ib-1
+  const betaShown = ibD > 1e-12 ? (isCc ? ieD / ibD - 1 : icD / ibD) : NaN;
 
   const measure = () => {
     if (mode === 'ceInput') {
@@ -315,8 +318,6 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
     }
   };
 
-  const isCc = mode === 'ccInput' || mode === 'ccOutput';
-  const isInputMode = mode === 'ceInput' || mode === 'ccInput';
   const ubkLive = live.uce - live.ube; // |U_BC| in CC modes
   const fmtStandV = (v: number) => (v < 1 ? `${(v * 1000).toFixed(0)} mV` : `${v.toFixed(2)} V`);
   const standView: StandView = {
@@ -542,10 +543,11 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
               ]}
               rows={[
                 { name: 'U_BE', value: (live.ube * 1000).toFixed(0), unit: 'mV' },
+                ...(isCc ? [{ name: 'U_BK', value: ubkLive.toFixed(2), unit: 'V' }] : []),
                 { name: isCc ? 'U_EK' : 'U_CE', value: live.uce.toFixed(1), unit: 'V' },
                 { name: 'I_B', value: formatAmpere(ibD), unit: '' },
                 { name: isCc ? 'I_E' : 'I_C', value: formatAmpere(isCc ? ieD : icD), unit: '' },
-                { name: 'β = Ic/Ib', value: Number.isFinite(betaD) ? betaD.toFixed(1) : '—', unit: '' },
+                { name: 'β = Ic/Ib', value: Number.isFinite(betaShown) ? betaShown.toFixed(1) : '—', unit: '' },
               ]}
             />
             {warnings.map((w) => (

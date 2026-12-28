@@ -19,12 +19,14 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   expect(beta).toBeGreaterThan(20);
   expect(beta).toBeLessThan(45);
 
-  // CE output mode
+  // CE input mode: measured point renders as a dot on the chart
   await page.getByRole('button', { name: 'O‘lchash' }).click();
+  await expect(page.locator('.line-chart circle').first()).toBeVisible();
   await page.getByLabel('Rejim').selectOption('ceOutput');
   await page.getByRole('button', { name: '150 µA' }).click();
   await page.getByLabel('UceV').fill('8');
   await page.getByRole('button', { name: 'O‘lchash' }).click();
+  await expect(page.locator('.line-chart circle').first()).toBeVisible();
   const icOutMa = parseFloat(((await live.getByRole('row', { name: 'I_C' }).textContent()) ?? '').match(/[\d.]+/)?.[0] ?? 'NaN');
   expect(icOutMa).toBeGreaterThan(3);
   expect(icOutMa).toBeLessThan(10);
@@ -37,6 +39,8 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
     return num;
   };
   await page.getByLabel('Rejim').selectOption('ccInput');
+  // UK input table shows the U_BK row
+  await expect(live.getByRole('row', { name: /U_BK/ })).toBeVisible();
   const ccIbA = parseAmp((await live.getByRole('row', { name: 'I_B' }).textContent()) ?? '');
   expect(ccIbA).toBeGreaterThan(50e-6);
   expect(ccIbA).toBeLessThan(2e-3);
@@ -44,6 +48,7 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   const ccIb2A = parseAmp((await live.getByRole('row', { name: 'I_B' }).textContent()) ?? '');
   expect(ccIb2A).toBeGreaterThan(ccIbA * 3);
   await page.getByRole('button', { name: 'O‘lchash' }).click();
+  await expect(page.locator('.line-chart circle').first()).toBeVisible();
 
   // CC output mode: Ie=f(Uek), Ib=150 µA -> Ie≈5 mA
   await page.getByLabel('Rejim').selectOption('ccOutput');
@@ -54,6 +59,7 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   expect(ieMa).toBeGreaterThan(3);
   expect(ieMa).toBeLessThan(9);
   await page.getByRole('button', { name: 'O‘lchash' }).click();
+  await expect(page.locator('.line-chart circle').first()).toBeVisible();
 
   // measured points render as dots, no NaN ticks on empty/partial axes
   await expect(page.locator('.line-chart')).not.toContainText('NaN');
@@ -83,18 +89,55 @@ test('bjt-characteristics stand: MP42 can, live instruments, UE/UK wiring', asyn
   await expect(stand.getByText('U_CE')).toBeVisible();
   await expect(stand.getByTestId('bjtc-meter-ib')).not.toHaveText('—');
   await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(1); // emitter -> bottom rail
-  // I_C meter left post wired in series to the output source (UE)
-  await expect(stand.locator('path[d="M670 338 H630 V260 H890 V320"]')).toHaveCount(1);
+  // I_C meter in series: C pin -> meter -> Uce source "−" (UE)
+  await expect(stand.locator('path[d="M650 412 V458 H700"]')).toHaveCount(1);
+  await expect(stand.locator('path[d="M820 458 H878 Q888 448 898 458 H985 V312 H890 V320"]')).toHaveCount(1);
   // UE: only the bottom (0 V) rail is drawn — no dangling top rail
   await expect(stand.locator('line[x1="40"][y1="115"]')).toHaveCount(0);
   await expect(stand.locator('line[x1="60"][y1="535"]')).toHaveCount(1);
 
-  // CC input mode: collector -> top rail, U_BK/U_EK readouts
+  const wiringCheck = () =>
+    page.evaluate(() => {
+      const svg = document.querySelector('[data-testid="bjtc-schematic"]');
+      if (!svg) return ['schematic missing'];
+      const paths = [...svg.querySelectorAll<SVGPathElement>('path')].filter(
+        (p) => !p.closest('[data-testid="bjtc-can"]'),
+      );
+      const can = { x0: 580, y0: 244, x1: 664, y1: 352 }; // MP42 can body + top hat
+      const posts = [
+        [110, 320], [110, 416], // source 1 top/bottom
+        [890, 320], [890, 416], // source 2 top/bottom
+        [210, 338], [330, 338], // I_B meter posts
+        [700, 458], [820, 458], // I_C/I_E meter posts
+      ];
+      const bad: string[] = [];
+      const samples: Array<[number, number]> = [];
+      for (const p of paths) {
+        const L = p.getTotalLength();
+        for (let s = 0; s <= L; s += 3) {
+          const pt = p.getPointAtLength(s);
+          samples.push([pt.x, pt.y]);
+          if (pt.x > can.x0 && pt.x < can.x1 && pt.y > can.y0 && pt.y < can.y1) {
+            bad.push(`wire through can @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+            break;
+          }
+        }
+      }
+      for (const [px, py] of posts) {
+        const hit = samples.some(([x, y]) => Math.hypot(x - px, y - py) < 7);
+        if (!hit) bad.push(`post ${px},${py} unconnected`);
+      }
+      return bad.slice(0, 10);
+    });
+  expect(await wiringCheck()).toEqual([]);
+
+  // CC input mode: collector -> top rail via a drop beside the can, U_BK/U_EK readouts
   await page.getByLabel('Rejim').selectOption('ccInput');
   await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(0);
-  await expect(stand.locator('path[d="M650 412 V115"]')).toHaveCount(1); // collector -> top rail
-  // I_C/I_E meter left post wired in series to the output source (UK)
-  await expect(stand.locator('path[d="M890 320 V260 H630 V338 H670"]')).toHaveCount(1);
+  await expect(stand.locator('path[d="M680 115 V445 H650 V412"]')).toHaveCount(1); // top rail -> C pin
+  // I_E meter in series: E pin -> meter -> Uek source "+" (UK)
+  await expect(stand.locator('path[d="M590 412 V458 H700"]')).toHaveCount(1);
+  await expect(stand.locator('path[d="M820 458 H985 V312 H972 Q962 302 952 312 H890 V320"]')).toHaveCount(1);
   // UK: only the top (collector) rail is drawn
   await expect(stand.locator('line[x1="40"][y1="115"]')).toHaveCount(1);
   await expect(stand.locator('line[x1="60"][y1="535"]')).toHaveCount(0);
@@ -109,4 +152,5 @@ test('bjt-characteristics stand: MP42 can, live instruments, UE/UK wiring', asyn
   await page.getByLabel('Rejim').selectOption('ccOutput');
   await expect(stand.getByText('I_E', { exact: true })).toBeVisible();
   await expect(stand.getByTestId('bjtc-meter-io')).not.toHaveText('—');
+  expect(await wiringCheck()).toEqual([]);
 });

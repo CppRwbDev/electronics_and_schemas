@@ -169,15 +169,15 @@ Yangi xato topilsa, shu faylga qo'sh.
 |------|--------|------|
 | X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar alohida elementlarda |
 | X2 | OK | Manba caption'lari (Ube/Ib/Uce/Uek) ichida, LCD alohida; ustma-ushmaydi |
-| X3 | OK | Manba va ampermetr postlari metall nuqtalar; ichki sxema — tashqi sim yo'q; X9: I_C ampermetrining chap klemmasi ikkala rejimda ham manba2'ga ketma-ket ulandi (avval osilib qolgan edi) |
-| X4 | OK | Barcha elementlar zanjirda: 2 manba + 2 ampermetr + 2 voltmetr + MP42; X9: UE'da faqat pastki (0 V) shina, UK'da faqat yuqori shina — ulanishsiz shina chizilmaydi (avval UE'da ma'nosiz tepa chiziq bor edi) |
+| X3 | OK | Manba va ampermetr postlari metall nuqtalar; ichki sxema — tashqi sim yo'q; X9: I_C/I_E ampermetr chap klemmasi ikkala rejimda ham manba2'ga ketma-ket; ampermetr korpusdan uzoqroq (x700,y400); pinlar 412'gacha uzaytirildi; e2e: sim korpusdan o'tmaydi + barcha postlar ulangan |
+| X4 | OK | Barcha elementlar zanjirda: 2 manba + 2 ampermetr + 2 voltmetr + MP42; X9: UE'da faqat pastki (0 V) shina, UK'da faqat yuqori shina; simlar MP42 korpusidan AYTADI — UK'da C pin yuqori shinaga korpus yonidan (x680) tushadi, UE'da C→I_C→Uce"−", UK'da E→I_E→Uek"+" |
 | X5 | OK | Manbalarda LCD'da berilayotgan kattalik (mV/µA/V); '+'/'−' belgilari bor; X9: p-n-p qutblari to'g'ri — '+' emitter/0 V tomonda, '−' baza/kollektor tomonda (yangi SourceBox positiveTop) |
 | X6 | OK | variant="bench" — shriftlar 16/17/14 px |
 | X7 | OK | Kontent y≈115–608, markaz ~361 (svg markazi 310) — pastga og'gan, lekin shinalar/LCD'lar uchun pastki koridor zarur |
 | X8 | OK | MP42 = to'liq metall "shlyapa" silindr (brim + korpus, shisha qopqoq YO'Q); shisha faqat 3 oyog'ning tagidagi izolyator bilag'uchlarda; yonida MP42/p-n-p yozuvi; pinlar pastdan E,B,C chapdan o'ngga — bitta manbaga asoslangan, UI'da "shartli" deb belgilangan |
 | S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bitta hop (B simi E ustidan) sxema konvensiyasi |
 | Q1 | OK | Hisobot sxemasida (view yo'q) barcha o'qishlar '—', strelkalar 0 |
-| Q2 | OK | addNoise o'zgarishsiz; X9/Q2: stend I_B/I_C/I_E va β endi bitta shovqin tortmasidan (ibD/icD/ieD) — stend va jadval bir xil qiymatni ko'rsatadi |
+| Q2 | OK | addNoise o'zgarishsiz; X9/Q2: stend I_B/I_C/I_E bir marta shovqin tortmasidan (ibD/icD/ieD); β endi ko'rsatilgan toklardan: UE β=Ic/Ib, UK β=Ie/Ib−1; UK kirish jadvaliga U_BK qatori qo'shildi |
 | Q3 | OK | Ampermetrlar µA/mA da, voltmetrlar mV/V da — birliklar aniq |
 | Q4 | OK | Ogohlantirishlar side panelda saqlandi; overcurrent'da stendda ham qizil '!' badge (bjtc-overcurrent) |
 | Q5 | OK | Jadvallar o'zgarmadi |
@@ -193,8 +193,8 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar komponent label'larida, ustma-ushmaydi |
 | X2 | OK | R1/R2/Rc/Re/Rv/C1/C2/Ce alohida elementlarda o'z label'lari bilan; gen ~/'1 kHz'/mV alohida |
 | X3 | OK | Bitta panel sxemasi; sim yo'llari to'g'ri burchakli, B/C/E pufaklari korpus tagida, simlar bilan kesishmaydi |
-| X4 | OK | Barcha elementlar zanjirda: gen→C1→bazaviy tugun (R1↑+9V, R2↓GND)→BD137; C→Rc→+9V, E→Re ∥ (Rv+Ce)→GND; C→C2→Ua→scope CH2; X9: +9 V shina endi generator ustida qisqa stub — GND gacha cho'zilmaydi, generator bilan alohida; I_C probe CH1 (kirish, ko'k), CH2 (qizil) C2'dan keyingi chiqishda |
-| X5 | OK | Generatorda LCD'da kirish amplitudasi (mV pp); scope'da CH1/CH2 belgilari; X9: kirish probe aniq bazaviy tugunga (CH1), chiqish probe C2 kondensatoridan keyin Ua tuguniga (CH2) |
+| X4 | OK | Barcha elementlar zanjirda: gen→C1→bazaviy tugun (R1↑+9V, R2↓GND)→BD137; C→Rc→+9V, E→Re ∥ (Rv+Ce)→GND; C→C2→Ua→scope CH2; X9: +9 V stub generator ustida, GND alohida; generator pastki chiqishi GND shinasiga ulandi (M100 366 V555); I_C probe CH1 (kirish), CH2 C2'dan keyin; e2e: sim tranzistor korpusidan o'tmaydi |
+| X5 | OK | Generatorda LCD'da kirish amplitudasi (mV pp); scope'da CH1/CH2 belgilari; X9: kirish probe aniq bazaviy tugunga (CH1), chiqish probe C2 kondensatoridan keyin Ua tuguniga (CH2); gen ikkala chiqishi ulangan (+9V emas, GND) |
 | X6 | OK | variant="bench" — shriftlar 16/17/14 px |
 | X7 | OK | Kontent y≈50–600; scope o'ngda, elementlar chapda/markazda |
 | X8 | OK | BD137 = TO-126 uslubidagi yassi plastik korpus (to'q kulrang, vint teshigi, BD137/NPN yozuvi); oyoqlar tagidan E,C,B chapdan o'ngga (bjt-junctions bilan bir xil, datasheet tasdiqli), fan-out simlari 2 ta hop ark bilan kesishmasdan; X9: B/C/E simlari uzaytirilgan — har sim o'z koridorida, oyoqlardan ajralib turadi; rezistorlar qiymatga mos rangli halqali (AxialResistor + resistorBandColors); kondensatorlar elektrolit konval (C1/C2 gorizontal, Ce vertikal) |

@@ -99,6 +99,7 @@ function Schematic({
       {/* wiring (PDF fig.5 topology) */}
       <g>
         {ceWire('M160 330 H190')}
+        {ceWire('M100 366 V555')}
         {ceWire('M249 330 H430')}
         {ceWire('M300 200 V430')}
         {ceWire('M155 200 H110')}
@@ -119,6 +120,7 @@ function Schematic({
         {ceWire('M790 553 V555')}
         {node(300, 330)}
         {node(320, 330)}
+        {node(100, 555)}
         {node(295, 200)}
         {node(110, 200)}
         {node(110, 140)}

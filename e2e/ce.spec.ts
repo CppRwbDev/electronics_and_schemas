@@ -66,6 +66,30 @@ test('ce-amplifier: bench stand art — PDF parts, live oscilloscope traces', as
   await expect(stand.locator('circle[cx="800"][cy="110"]')).toHaveCount(1);
   await expect(stand.locator('circle[cx="772"][cy="290"]')).toHaveCount(1);
 
+  // generator bottom terminal wired to the GND rail (+9 V stays separate)
+  await expect(stand.locator('path[d="M100 366 V555"]')).toHaveCount(1);
+
+  // no wire crosses the BD137 case body
+  const violations = await page.evaluate(() => {
+    const svg = document.querySelector('[data-testid="ce-schematic"]');
+    if (!svg) return ['schematic missing'];
+    const caseRect = { x0: 455, y0: 275, x1: 545, y1: 360 };
+    const bad: string[] = [];
+    for (const p of svg.querySelectorAll<SVGPathElement>('path')) {
+      if (p.closest('[data-testid="ce-transistor"]') || p.closest('[data-testid="ce-scope"]')) continue;
+      const L = p.getTotalLength();
+      for (let s = 0; s <= L; s += 4) {
+        const pt = p.getPointAtLength(s);
+        if (pt.x > caseRect.x0 && pt.x < caseRect.x1 && pt.y > caseRect.y0 && pt.y < caseRect.y1) {
+          bad.push(`wire through transistor case @${pt.x.toFixed(0)},${pt.y.toFixed(0)}`);
+          break;
+        }
+      }
+    }
+    return bad.slice(0, 10);
+  });
+  expect(violations).toEqual([]);
+
   // oscilloscope screen shows two model-driven traces
   const scope = page.getByTestId('ce-scope');
   await expect(scope.locator('polyline')).toHaveCount(2);
