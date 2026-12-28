@@ -6,7 +6,7 @@ import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { ReportView, type ReportFields } from '../../core/components/ReportView';
-import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire } from '../../core/components/standArt';
+import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire, StandLug } from '../../core/components/standArt';
 import { TerminalStand } from '../../core/components/TerminalStand';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
@@ -312,18 +312,26 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 dragging.current = false;
               }}
             >
-              <DcSource x={60} y={300} volts={sourceVoltage} maxVolts={MAX_SOURCE_VOLTAGE} caption={t('wheatstone.sourceVoltage')} />
-              <AxialResistor x={375} y={168} ohms={rxOption.value} caption="Rx" value={rxOption.label} />
-              <Rheostat x={710} y={168} ohms={Math.max(rOhm, 0.1)} caption="R" value={formatOhm(Math.max(rOhm, 0.1))} />
+              <DcSource x={40} y={300} volts={sourceVoltage} maxVolts={MAX_SOURCE_VOLTAGE} caption={t('wheatstone.sourceVoltage')} />
+              <AxialResistor x={375} y={207} ohms={rxOption.value} caption="Rx" value={rxOption.label} />
+              <Rheostat x={710} y={207} ohms={Math.max(rOhm, 0.1)} caption="R" value={formatOhm(Math.max(rOhm, 0.1))} />
               <AnalogMeter
-                x={490}
-                y={268}
+                x={665}
+                y={280}
                 amperes={galvCurrentDisplay}
                 caption={t('wheatstone.galvanometer')}
                 readout={formatVolt(galvVoltageDisplay)}
               />
               <SlideWire x0={WIRE_GEOMETRY.x0} x1={WIRE_GEOMETRY.x1} y={WIRE_GEOMETRY.y} label={t('wheatstone.wire')} />
               <BusBar x1={470} x2={610} y={120} />
+              <g pointerEvents="none">
+                <StandLug x1={160} y1={370} x2={184} y2={370} />
+                <StandLug x1={160} y1={410} x2={184} y2={410} />
+                <StandLug x1={630} y1={207} x2={612} y2={207} />
+                <StandLug x1={790} y1={207} x2={808} y2={207} />
+                <StandLug x1={660} y1={300} x2={566} y2={300} sag={8} />
+                <StandLug x1={662} y1={366} x2={642} y2={370} />
+              </g>
 
               <g
                 onPointerDown={(e) => {

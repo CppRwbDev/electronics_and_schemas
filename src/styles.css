@@ -184,6 +184,20 @@ body {
 .art-nichrome { stroke: #3a4148; stroke-width: 3; stroke-linecap: round; }
 .art-nichrome-sheen { stroke: #d7dde3; stroke-width: 1; stroke-linecap: round; }
 .art-bus { fill: #c4a15a; stroke: #6d5424; stroke-width: 1; }
+.art-lug-edge { fill: none; stroke: #5f6a76; stroke-width: 7; stroke-linecap: round; }
+.art-lug-core { fill: none; stroke: #b9c4cf; stroke-width: 3; stroke-linecap: round; }
+.art-lcd { fill: #d9ecd4; stroke: #7ba889; stroke-width: 1.4; }
+.art-lcd-text { font-size: 14px; font-weight: 700; fill: #1e4630; }
+.art-scale-label { font-size: 13px; font-weight: 800; fill: #26313c; }
+
+.stand-svg-bench .terminal-label {
+  font-size: 16px;
+  paint-order: stroke;
+  stroke: #e8edf2;
+  stroke-width: 3px;
+}
+.stand-svg-bench .component-label { font-size: 17px; }
+.stand-svg-bench .component-value { font-size: 14px; }
 
 .component-body { fill: #f1f4f8; stroke: #33415c; stroke-width: 2; }
 .component-label { font-size: 13px; fill: var(--ink); }

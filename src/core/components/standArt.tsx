@@ -156,12 +156,14 @@ export function DcSource({
     <g className="art-source" pointerEvents="none">
       <rect x={x} y={y} width={120} height={120} rx={12} className="art-case" />
       <rect x={x + 8} y={y + 8} width={104} height={104} rx={8} className="art-case-inset" />
-      <g transform={`translate(${x + 60} ${y + 62}) rotate(${angle})`}>
-        <circle r={28} className="art-knob" />
-        <rect x={-3} y={-24} width={6} height={16} rx={2} fill="#f4f1ea" />
+      <text x={x + 22} y={y + 30} className="component-label">+</text>
+      <text x={x + 22} y={y + 50} className="component-label">−</text>
+      <g transform={`translate(${x + 80} ${y + 56}) rotate(${angle})`}>
+        <circle r={25} className="art-knob" />
+        <rect x={-2.5} y={-21} width={5} height={14} rx={1.5} fill="#f4f1ea" />
       </g>
-      <text x={x + 28} y={y + 28} className="component-label">+</text>
-      <text x={x + 28} y={y + 100} className="component-label">−</text>
+      <rect x={x + 12} y={y + 84} width={96} height={26} rx={5} className="art-lcd" />
+      <text x={x + 60} y={y + 102} textAnchor="middle" className="art-lcd-text">{volts.toFixed(2)} V</text>
       <text x={x + 60} y={y + 136} textAnchor="middle" className="component-value">{caption}</text>
     </g>
   );
@@ -185,27 +187,37 @@ export function AnalogMeter({
   const clamped = Math.max(-1, Math.min(1, smoothed / fullScale));
   const angle = clamped * 62;
   const cx = x + 70;
-  const cy = y + 58;
+  const cy = y + 80;
+  const dialR = 38;
+  const scalePos = (deg: number, r: number) => ({
+    x: cx + Math.sin((deg * Math.PI) / 180) * r,
+    y: cy - Math.cos((deg * Math.PI) / 180) * r,
+  });
   return (
     <g className="art-meter" pointerEvents="none">
-      <rect x={x} y={y} width={140} height={108} rx={12} className="art-case" />
-      <circle cx={cx} cy={cy} r={46} className="art-dial" />
-      {[-60, -30, 0, 30, 60].map((deg) => (
-        <line
-          key={deg}
-          x1={cx + Math.sin((deg * Math.PI) / 180) * 34}
-          y1={cy - Math.cos((deg * Math.PI) / 180) * 34}
-          x2={cx + Math.sin((deg * Math.PI) / 180) * 42}
-          y2={cy - Math.cos((deg * Math.PI) / 180) * 42}
-          className="art-tick"
-        />
-      ))}
+      <rect x={x} y={y} width={140} height={146} rx={12} className="art-case" />
+      <rect x={x + 8} y={y + 8} width={124} height={130} rx={8} className="art-case-inset" />
+      <text x={cx} y={y + 24} textAnchor="middle" className="component-label">{caption}</text>
+      <circle cx={cx} cy={cy} r={dialR} className="art-dial" />
+      {[-60, -30, 0, 30, 60].map((deg) => {
+        const p1 = scalePos(deg, 28);
+        const p2 = scalePos(deg, 36);
+        return <line key={deg} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} className="art-tick" />;
+      })}
+      {([[-75, '−'], [0, '0'], [75, '+']] as const).map(([deg, mark]) => {
+        const p = scalePos(deg, 43);
+        return (
+          <text key={deg} x={p.x} y={p.y + 4} textAnchor="middle" className="art-scale-label">
+            {mark}
+          </text>
+        );
+      })}
+      <text x={cx} y={cy + 22} textAnchor="middle" className="component-value">µA</text>
       <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: `${cx}px ${cy}px` }} className="meter-needle">
-        <polygon points={`${cx - 3},${cy + 6} ${cx + 3},${cy + 6} ${cx},${cy - 40}`} fill="#b71c1c" />
-        <circle cx={cx} cy={cy} r={4} fill="#3e342c" />
+        <polygon points={`${cx - 3},${cy + 8} ${cx + 3},${cy + 8} ${cx},${cy - 32}`} fill="#b71c1c" />
+        <circle cx={cx} cy={cy} r={4.5} fill="#3e342c" />
       </g>
-      <text x={cx} y={y + 18} textAnchor="middle" className="component-label">{caption}</text>
-      <text x={cx} y={y + 100} textAnchor="middle" className="component-value">{readout}</text>
+      <text x={cx} y={y + 136} textAnchor="middle" className="component-value">{readout}</text>
     </g>
   );
 }
@@ -235,7 +247,7 @@ export function SlideWire({
           ) : null}
         </g>
       ))}
-      <text x={(x0 + x1) / 2} y={y - 34} textAnchor="middle" className="component-label">{label}</text>
+      <text x={(x0 + x1) / 2} y={y + 50} textAnchor="middle" className="component-label">{label}</text>
     </g>
   );
 }
@@ -244,6 +256,36 @@ export function BusBar({ x1, x2, y }: { x1: number; x2: number; y: number }) {
   return (
     <g pointerEvents="none">
       <rect x={x1} y={y - 6} width={x2 - x1} height={12} rx={4} className="art-bus" />
+    </g>
+  );
+}
+
+/** Decorative metal strap linking a panel terminal to its element. `sag` bows the strap sideways. */
+export function StandLug({
+  x1,
+  y1,
+  x2,
+  y2,
+  sag = 0,
+}: {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  sag?: number;
+}) {
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const cx = mx + (-dy / len) * sag;
+  const cy = my + (dx / len) * sag;
+  const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+  return (
+    <g className="art-lug" pointerEvents="none">
+      <path d={d} className="art-lug-edge" />
+      <path d={d} className="art-lug-core" />
     </g>
   );
 }
