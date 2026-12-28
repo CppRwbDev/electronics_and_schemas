@@ -37,6 +37,7 @@ interface SavedState {
   sourceVoltage: number;
   rxId: string;
   history?: Measurement[];
+  rxDone?: string[];
   report?: ReportFields;
 }
 
@@ -116,6 +117,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const [selectedTerminal, setSelectedTerminal] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
   const [history, setHistory] = useState<Measurement[]>(saved?.history ?? []);
+  const [rxDone, setRxDone] = useState<string[]>(saved?.rxDone ?? []);
   const [showReport, setShowReport] = useState(false);
   const [report, setReport] = useState<ReportFields>(
     saved?.report ?? { name: '', group: '', date: new Date().toISOString().slice(0, 10), conclusion: '' },
@@ -128,8 +130,8 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const rxActual = rxActualForOption(rxOption);
 
   useEffect(() => {
-    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId, history, report } satisfies SavedState);
-  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId, history, report]);
+    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, report } satisfies SavedState);
+  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, report]);
 
   const result = useMemo(
     () =>
@@ -212,6 +214,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
       };
       setMeasurement(next);
       setHistory((prev) => [...prev, next]);
+      setRxDone((prev) => (prev.includes(rxId) ? prev : [...prev, rxId]));
     } else {
       setMeasurement(null);
     }
@@ -271,6 +274,29 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     : [];
 
   const averageRx = history.length ? history.reduce((sum, m) => sum + m.rx, 0) / history.length : NaN;
+
+  // PDF "Tajribalarni o'tkazish tartibi" — two methods. Steps are checked
+  // automatically from the stand state; they never block the student.
+  const wiringOk = !result.analysis.errors.some((key) => WIRING_ERROR_KEYS.has(key));
+  const uIs1v = Math.abs(sourceVoltage - 1) <= 0.051;
+  const rNearHalfRx = rOhm >= rxActual * 0.25 && rOhm <= rxActual * 0.75;
+  const contactAtMid = Math.abs(contactCm - 50) <= 0.5;
+  const hasMeasurement = history.length > 0;
+  const repeatedRx = rxDone.length >= 2;
+  const stepDefs: Array<{ group: 'm1' | 'm2'; key: string; done: boolean }> = [
+    { group: 'm1', key: 'wire', done: wiringOk },
+    { group: 'm1', key: 'volt', done: uIs1v },
+    { group: 'm1', key: 'rhalf', done: rNearHalfRx },
+    { group: 'm1', key: 'slide', done: result.analysis.balanced },
+    { group: 'm1', key: 'write', done: hasMeasurement },
+    { group: 'm1', key: 'repeat', done: repeatedRx },
+    { group: 'm2', key: 'c50', done: contactAtMid },
+    { group: 'm2', key: 'volt', done: uIs1v },
+    { group: 'm2', key: 'rpick', done: result.analysis.balanced },
+    { group: 'm2', key: 'write', done: hasMeasurement },
+    { group: 'm2', key: 'repeat', done: repeatedRx },
+  ];
+  const stepLabel = (key: string) => t(`wheatstone.step.${key}`);
 
   if (showReport) {
     return (
@@ -430,6 +456,26 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               <Button onClick={() => setShowReport(true)}>{t('wheatstone.report')}</Button>
               <Button onClick={doMeasure} className="primary">{t('wheatstone.measure')}</Button>
             </div>
+          </section>
+
+          <section className="panel">
+            <h2>{t('wheatstone.steps')}</h2>
+            <h3>{t('wheatstone.method1')}</h3>
+            <ul className="step-list">
+              {stepDefs.filter((s) => s.group === 'm1').map((s) => (
+                <li key={s.key} className={s.done ? 'step-done' : ''} data-testid={`ws-step-${s.key}`}>
+                  {s.done ? '✓' : '○'} {stepLabel(s.key)}
+                </li>
+              ))}
+            </ul>
+            <h3>{t('wheatstone.method2')}</h3>
+            <ul className="step-list">
+              {stepDefs.filter((s) => s.group === 'm2').map((s) => (
+                <li key={s.key} className={s.done ? 'step-done' : ''} data-testid={`ws-step2-${s.key}`}>
+                  {s.done ? '✓' : '○'} {stepLabel(s.key)}
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section className="panel">

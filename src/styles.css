@@ -230,6 +230,11 @@ body {
 .errors { margin: 8px 0 0; padding-left: 18px; color: var(--danger); }
 .errors li { margin: 4px 0; }
 
+.step-list { list-style: none; margin: 4px 0 12px; padding: 0; }
+.step-list li { padding: 4px 0; font-size: 14px; color: var(--muted); }
+.step-list li.step-done { color: var(--ok); }
+.panel h3 + .step-list { margin-top: 0; }
+
 .table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .data-table th, .data-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }

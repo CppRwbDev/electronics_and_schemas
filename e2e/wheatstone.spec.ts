@@ -205,3 +205,41 @@ test('Rx=B, R=100 Ω balances and measures ≈99.2 Ω', async ({ page }) => {
   await expect(measured).toBeVisible();
   await expect(measured).toContainText('99.19');
 });
+
+test('task checklist auto-marks completed PDF steps', async ({ page }) => {
+  await openWheatstone(page);
+  const steps = page.locator('section.panel').filter({ hasText: 'Topshiriqlar' });
+  await expect(steps).toBeVisible();
+  await expect(steps.getByText('Usul 1')).toBeVisible();
+  await expect(steps.getByText('Usul 2')).toBeVisible();
+
+  // nothing done yet: wiring step is the first to complete
+  await expect(page.getByTestId('ws-step-wire')).not.toHaveClass(/step-done/);
+  for (const [a, b] of WIRE_PAIRS) {
+    await connect(page, a, b);
+  }
+  await expect(page.getByTestId('ws-step-wire')).toHaveClass(/step-done/);
+  // U=1 V is the default -> volt step already done.
+  // Move away from balance (contact 30 cm) so slide/write stay pending.
+  await page.getByLabel(/O.zgaruvchan R/).fill('100');
+  await page.getByLabel(/Kontakt holati/).fill('30');
+  await expect(page.getByTestId('ws-step-volt')).toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-slide')).not.toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-write')).not.toHaveClass(/step-done/);
+
+  // balance + record for rx-b (R=100 is outside the Rx/2 hint range -> rhalf stays undone)
+  await page.getByLabel(/Kontakt holati/).fill('49.802');
+  await page.getByRole('button', { name: /Balanslash va o/ }).click();
+  await expect(page.getByTestId('ws-step-slide')).toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-write')).toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-rhalf')).not.toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-repeat')).not.toHaveClass(/step-done/);
+
+  // second Rx variant -> repeat step completes in both method groups
+  // (clear wires first: re-clicking an existing pair would leave a stale
+  // selected terminal and create a bogus wire)
+  await page.getByRole('button', { name: /Simlarni tozalash/ }).click();
+  await balanceAndMeasure(page, 'rx-a', 5);
+  await expect(page.getByTestId('ws-step-repeat')).toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step2-repeat')).toHaveClass(/step-done/);
+});
