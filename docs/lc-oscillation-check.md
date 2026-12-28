@@ -11,7 +11,17 @@ Kod: `src/labs/lc-oscillation/model.ts`, `LcOscillationLab.tsx`.
   amplitudasi qobig'iga bog'laydi: `L = L_nom·(1 − 0.28·A/(A+0.3))`,
   `A(t) = U0·e^(−0,77t)`. Bu PDF dagi tushuntirish bilan bir xil: g'altak o'zagi
   magnit singdiruvchanligi maydon (tok) kuchiga bog'liq, shuning uchun real
-  induktivlik nominaldan kichik. Model taxminiy — aniq L(i) funksiya PDFda yo'q.
+  induktivlik nominaldan kichik.
+- **Induktivlik modelining manbai**: PDF faqat sifatiy tushuntirish beradi
+  (singdiruvchanlik maydon kuchiga, u esa tokka chiziqli bog'liq) — aniq
+  `L(i)` formulasi yo'q. Biz `L_eff(t)` saturatsiya-modelini o'zimiz
+  kiritdik (amplituda qobig'iga bog'liq induktivlik kamayishi) va uning
+  konstantalarini — `L_nom=500 H`, `saturationDepth=0.28`,
+  `saturationAmplitudeV=0.3`, `envelopeDecayRate=0.77`, `R=700 Ω` —
+  **tajribaga moslab** tanladik: simulyatsiya o'rtacha davri PDF o'lchovi
+  0.824 s ga tenglashishi uchun. Ya'ni butun `L(t)` qonuni "model taxminiy"
+  va "tajribaga moslangan" deb belgilanadi (UI `lc.modelNote` va shu
+  hujjat).
 - Simulyatsiya: RK4, dt = 0.2 ms, 6 s.
 
 ## O'lchovlar (model vs PDF)

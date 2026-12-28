@@ -1,7 +1,12 @@
 // Damped series LC contour model.
-// The coil inductance depends on the oscillation amplitude (core permeability
-// saturates with field strength), which is the PDF's explanation for the
-// measured period being shorter than the nominal-theory value.
+// Inductance model provenance: the PDF gives only a qualitative explanation
+// (coil-core permeability depends on field strength, hence on current), no
+// L(i) formula. We therefore use a heuristic saturation model — inductance
+// falls with the decaying amplitude envelope — and its constants
+// (L_nom=500 H, depth=0.28, A_sat=0.3 V, envelope decay=0.77 s^-1, R=700 Ω)
+// were FITTED so the average measured period matches the PDF value 0.824 s.
+// Treat the whole L(t) law as "tajribaga moslangan" (experiment-fitted),
+// not as a datasheet/first-principles result.
 // L_eff(t) = L_nominal * (1 - depth * A(t)/(A(t)+A_sat)),
 // where A(t) is the decaying voltage-amplitude envelope.
 
