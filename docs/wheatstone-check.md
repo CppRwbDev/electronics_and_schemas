@@ -53,7 +53,7 @@ Solver `s1 = s2 = 50 cm` da nominal `Rx` uchun balans `R` ni `10 / 100 / 1000 Ω
 |---|---|---|---|
 | Sxema/topologiya | 1 m simning uchlariga manba; `Rx` chap uch–yuqori tugun orasida; o'zgaruvchan `R` yuqori tugun–o'ng uch orasida; galvanometr yuqori tugun–siljuvchi kontakt orasida. | `ReferenceSchematic` va `buildWheatstoneModel` xuddi shu topologiyani tekshiradi (`sameSet` tekshiruvlari bilan). | Mos. Stend 2D, elementlar joyi tayyor, talaba klemmalarni sim bilan ulaydi — bu foydalanuvchi qarori. |
 | Formula | `Rx = R * s1 / s2`; `s1=s2` bo'lsa `Rx=R`. | `candidateRx = rValue*s1/s2` (`model.ts`), `measuredRx` shu qiymat; balans esa `|Ig| <= limit` bo'yicha. | Mos. PDF 1-formula rasm sifatida joylashgan; OCR to'liq ajratmadi, lekin `docs/pdf-errata.md`, jadvallar va solver test formulani tasdiqlaydi. |
-| U cheklovi | `U <= 2 V`; usul bo'yicha `U = 1 V`. | `MAX_SOURCE_VOLTAGE = 2`, xato `wheatstone.err.voltage`; UI `max=2`. | Cheklov mos. Default `sourceVoltage=1.5 V` PDF dagi `1 V` dan farq qiladi — ataylab UI default, cheklov emas. |
+| U cheklovi | `U <= 2 V`; usul bo'yicha `U = 1 V`. | `MAX_SOURCE_VOLTAGE = 2`, xato `wheatstone.err.voltage`; UI `max=2`. | Cheklov mos. Default `sourceVoltage=1 V` — PDF dagi `1 V` bilan bir xil. |
 | I cheklovi | `250 mA` — qarshiliklar dekadasidan o'tuvchi tok. | `DECREE_MAX_CURRENT_A = 0.25`, tekshiruv `branchCurrents.r` (o'zgaruvchan R kolvari) uchun. | Mos, lekin loyihada bitta `R` input bor; PDFdagi to'rtta dekada qutisi soddalashtirilgan. |
 | 1-usul (S1/S2) | `U=1 V`, kontakt `s1/s2` ni o'zgartirib `I=0`; `Rx, R, s1, s2` yoziladi. | Kontakt slider/drag `1–99 cm`, qadam `0.1 cm`; `R` input; `Balanslash va o'lchash`. | Mos. Balans mezoni `|Ig| <= limit`; `limit` `R`, `candidateRx`, `U` bo'yicha 1% nisbiy xato sezgirligidan hisoblanadi, ekranda `|Ig| ≤ ...` ko'rsatiladi. |
 | 2-usul (dekada) | `s1=s2=50 cm`, `U=1 V`, `R` ni eng sezgir diapazonida `I=0` bo'lguncha tanlash; `Rx=R`. | `contactCm=50`, `R` input bilan xuddi shu mumkin; `Rx=R` formulasi `s1=s2` da to'g'ri. | Mos. Galvanometr sezgirlik diapazonlari UI da alohida modelmagan — tekshirilmadi; balans chegarasi `|Ig| <= limit` sifatida hisoblanadi. |
@@ -86,7 +86,7 @@ Asosiy farqlar PDF o'lchovlarida:
 - Balans mezoni `|Ig| <= limit` ga o'tkazildi; `limit` sxema sezgirligiga mos (`R`, `candidateRx`, `U`) va 1% nisbiy xato targetidan hisoblanadi. Galvanometr `µA` ko'rsatkich sifatida qoldi, ekranda `|Ig| ≤ ...` chegarasi ko'rsatiladi.
 - Galvanometr ichki qarshiligi `100 Ω`, sim qarshiligi `10 Ω` (1 m uchun) — PDF da bu qiymatlar aniq berilmagan, model taxmini.
 - Bitta `R` input (0.1 Ω gacha qo'lda kiritish mumkin), to'rtta dekada qutisi o'rniga.
-- Hisobot ko'rinishi, kartochka nomlari, default `U=1.5 V` — foydalanuvchi qarorlari/asosiy prompt bo'yicha.
+- Hisobot ko'rinishi, kartochka nomlari, default `U=1 V` — foydalanuvchi qarorlari/asosiy prompt bo'yicha.
 
 ## 4. Tekshirilmaganlar
 

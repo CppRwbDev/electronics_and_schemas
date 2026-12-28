@@ -52,7 +52,7 @@ hujjatlarda belgilangan:
 
 | Laboratoriya | Taxmin qilingan narsa |
 |---|---|
-| wheatstone | Galvanometr ichki qarshiligi 100 Ω va sim 10 Ω (PDF'da yo'q); yashirin Rx ±2% tolerans; default U=1.5 V |
+| wheatstone | Galvanometr ichki qarshiligi 100 Ω va sim 10 Ω (PDF'da yo'q); yashirin Rx ±2% tolerans; default U=1 V |
 | vacuum-diode | `Isat`, `a` — PDF jadvalidan fit qilingan, aniq formula emas |
 | pn-diode | `Is`, `n`, `Rs` — taxmin |
 | led | VAX nuqtalari PDF o'lchovlaridan interpolyatsiya |
@@ -119,7 +119,7 @@ labeled in the UI and check docs:
 
 | Lab | Assumed values |
 |---|---|
-| wheatstone | galvanometer internal 100 Ω and wire 10 Ω (not in PDF); hidden Rx ±2% tolerance; default U=1.5 V |
+| wheatstone | galvanometer internal 100 Ω and wire 10 Ω (not in PDF); hidden Rx ±2% tolerance; default U=1 V |
 | vacuum-diode | `Isat`, `a` — fitted to the PDF table, not an exact formula |
 | pn-diode | `Is`, `n`, `Rs` — assumed |
 | led | V-I points interpolated from PDF measurements |
