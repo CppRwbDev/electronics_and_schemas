@@ -5,6 +5,7 @@ const WheatstoneLab = lazy(() => import('../labs/wheatstone/WheatstoneLab'));
 const LedLab = lazy(() => import('../labs/led/LedLab'));
 const PnDiodeLab = lazy(() => import('../labs/pn-diode/PnDiodeLab'));
 const VacuumDiodeLab = lazy(() => import('../labs/vacuum-diode/VacuumDiodeLab'));
+const BjtJunctionsLab = lazy(() => import('../labs/bjt-junctions/BjtJunctionsLab'));
 
 export const labs: LabManifest[] = [
   {
@@ -19,7 +20,7 @@ export const labs: LabManifest[] = [
   { id: 'pn-diode', order: 3, available: true, titleKey: 'labs.pn-diode.title', descriptionKey: 'labs.pn-diode.desc', Component: PnDiodeLab },
   { id: 'led', order: 4, available: true, titleKey: 'labs.led.title', descriptionKey: 'labs.led.desc', Component: LedLab },
   { id: 'lc-oscillation', order: 5, available: false, titleKey: 'labs.lc-oscillation.title', descriptionKey: 'labs.lc-oscillation.desc' },
-  { id: 'bjt-junctions', order: 6, available: false, titleKey: 'labs.bjt-junctions.title', descriptionKey: 'labs.bjt-junctions.desc' },
+  { id: 'bjt-junctions', order: 6, available: true, titleKey: 'labs.bjt-junctions.title', descriptionKey: 'labs.bjt-junctions.desc', Component: BjtJunctionsLab },
   { id: 'logic-gates', order: 7, available: false, titleKey: 'labs.logic-gates.title', descriptionKey: 'labs.logic-gates.desc' },
   { id: 'ce-amplifier', order: 8, available: false, titleKey: 'labs.ce-amplifier.title', descriptionKey: 'labs.ce-amplifier.desc' },
   { id: 'bjt-characteristics', order: 9, available: false, titleKey: 'labs.bjt-characteristics.title', descriptionKey: 'labs.bjt-characteristics.desc' },
