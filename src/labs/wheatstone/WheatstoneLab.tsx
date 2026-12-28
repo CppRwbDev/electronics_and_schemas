@@ -5,6 +5,8 @@ import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
+import { ReportView, type ReportFields } from '../../core/components/ReportView';
+import { TerminalStand } from '../../core/components/TerminalStand';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import {
@@ -24,13 +26,6 @@ interface Measurement {
   s1Cm: number;
   s2Cm: number;
   rOhm: number;
-}
-
-interface ReportFields {
-  name: string;
-  group: string;
-  date: string;
-  conclusion: string;
 }
 
 interface SavedState {
@@ -240,32 +235,16 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const averageRx = history.length ? history.reduce((sum, m) => sum + m.rx, 0) / history.length : NaN;
 
   if (showReport) {
-    const metaField = (label: string, value: string, onChange: (v: string) => void, type = 'text') => (
-      <label className="field">
-        <span>{label}</span>
-        <input type={type} value={value} onChange={(e) => onChange(e.target.value)} />
-      </label>
-    );
     return (
-      <div className="lab-body report-view">
-        <div className="no-print report-toolbar">
-          <Button onClick={() => setShowReport(false)}>{t('wheatstone.report.back')}</Button>
-          <Button onClick={() => window.print()} className="primary">{t('wheatstone.report.print')}</Button>
-        </div>
-        <h2>{t('labs.wheatstone.title')}</h2>
-        <div className="report-meta">
-          {metaField(t('wheatstone.report.studentName'), report.name, (v) => setReport((p) => ({ ...p, name: v })))}
-          {metaField(t('wheatstone.report.group'), report.group, (v) => setReport((p) => ({ ...p, group: v })))}
-          {metaField(t('wheatstone.report.date'), report.date, (v) => setReport((p) => ({ ...p, date: v })), 'date')}
-        </div>
-        <section className="panel">
-          <h3>{t('wheatstone.report.goal')}</h3>
-          <p>{t('wheatstone.goal')}</p>
-        </section>
-        <section className="panel">
-          <h3>{t('wheatstone.report.schematic')}</h3>
-          <ReferenceSchematic t={t} />
-        </section>
+      <ReportView
+        title={t('labs.wheatstone.title')}
+        goal={t('wheatstone.goal')}
+        schematic={<ReferenceSchematic t={t} />}
+        report={report}
+        onReportChange={(patch) => setReport((p) => ({ ...p, ...patch }))}
+        onBack={() => setShowReport(false)}
+        t={t}
+      >
         <section className="panel">
           <h3>{t('wheatstone.report.measurements')}</h3>
           {history.length < 3 ? <p className="status-warn">{t('wheatstone.report.warning')}</p> : null}
@@ -295,16 +274,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
             ]}
           />
         </section>
-        <section className="panel">
-          <h3>{t('wheatstone.report.conclusion')}</h3>
-          <textarea
-            className="report-textarea"
-            rows={5}
-            value={report.conclusion}
-            onChange={(e) => setReport((p) => ({ ...p, conclusion: e.target.value }))}
-          />
-        </section>
-      </div>
+      </ReportView>
     );
   }
 
@@ -317,10 +287,19 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
         <section className="panel">
           <h2>{t('wheatstone.stand')}</h2>
           <div className="stand-frame">
-            <svg
-              ref={svgRef}
-              className="stand-svg"
-              viewBox="0 0 1000 620"
+            <TerminalStand
+              svgRef={svgRef}
+              terminals={(Object.keys(positions) as TerminalId[]).map((id) => ({
+                id,
+                label: TERMINAL_LABELS[id],
+                x: positions[id].x,
+                y: positions[id].y,
+              }))}
+              wires={wires}
+              selectedTerminal={selectedTerminal}
+              onTerminalClick={(id) => handleTerminalClick(id as TerminalId)}
+              onWireClick={removeWire}
+              onSvgClick={() => setSelectedTerminal(null)}
               onPointerMove={(e) => {
                 if (dragging.current) setContactCm(cmFromClientX(e.clientX));
               }}
@@ -329,9 +308,6 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               }}
               onPointerLeave={() => {
                 dragging.current = false;
-              }}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setSelectedTerminal(null);
               }}
             >
               <rect x="60" y="330" width="120" height="120" rx="10" className="component-body" />
@@ -359,47 +335,6 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 <text key={id} x={positions[id].x} y={104} textAnchor="middle" className="terminal-label">{TERMINAL_LABELS[id]}</text>
               ))}
 
-              {wires.map((w) => {
-                const a = positions[w.a as TerminalId];
-                const b = positions[w.b as TerminalId];
-                if (!a || !b) return null;
-                return (
-                  <line
-                    key={w.id}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    className="wire-line"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeWire(w.id);
-                    }}
-                  />
-                );
-              })}
-
-              {(Object.keys(positions) as TerminalId[]).map((id) => (
-                <g
-                  key={id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleTerminalClick(id);
-                  }}
-                >
-                  <circle
-                    data-testid={`term-${id}`}
-                    cx={positions[id].x}
-                    cy={positions[id].y}
-                    r={7}
-                    className={`terminal ${selectedTerminal === id ? 'selected' : ''}`}
-                  />
-                  <text x={positions[id].x} y={positions[id].y - 12} textAnchor="middle" className="terminal-label">
-                    {TERMINAL_LABELS[id]}
-                  </text>
-                </g>
-              ))}
-
               <g
                 onPointerDown={(e) => {
                   e.preventDefault();
@@ -412,7 +347,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 <path d={`M ${contactX - 12} 470 L ${contactX + 12} 470 L ${contactX} 452 Z`} fill="#1f6feb" />
                 <text x={contactX} y={440} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
               </g>
-            </svg>
+            </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>
         </section>
