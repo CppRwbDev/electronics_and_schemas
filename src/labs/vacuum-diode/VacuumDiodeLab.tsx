@@ -109,6 +109,7 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
       >
         <section className="panel">
           <h3>{t('vac.vax')}</h3>
+          <p className="muted">{t('vac.modelAssumption')}</p>
           <DataTable
             columns={[
               { key: 'point', label: t('pn.col.point') },
@@ -128,6 +129,7 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
     <div className="lab-body">
       <p>{t('vac.goal')}</p>
       <p className="muted">{t('vac.instructions')}</p>
+      <p className="muted">{t('vac.modelAssumption')}</p>
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('vac.stand')}</h2>
