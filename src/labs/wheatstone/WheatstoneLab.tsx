@@ -6,8 +6,8 @@ import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { ReportView, type ReportFields } from '../../core/components/ReportView';
-import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire, StandLug, hangingCablePath, type StandPoint } from '../../core/components/standArt';
-import { TerminalStand } from '../../core/components/TerminalStand';
+import { AnalogMeter, AxialResistor, BusBar, DcSource, Rheostat, SlideWire, StandLug, cablePath, type CableObstacle, type CableRect } from '../../core/components/standArt';
+import { TerminalStand, type StandTerminal } from '../../core/components/TerminalStand';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import {
@@ -228,23 +228,27 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
 
   const contactX = positions.WC.x;
 
-  // Long cables that would cross the slide-wire ruler are routed underneath it.
-  const KEEP_OUT = { x0: WIRE_GEOMETRY.x0 - 30, x1: WIRE_GEOMETRY.x1 + 30, y0: WIRE_GEOMETRY.y - 40, y1: 562 };
-  const crossesKeepOut = (a: StandPoint, b: StandPoint) => {
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    if (len <= 240) return false;
-    for (let i = 1; i < 20; i += 1) {
-      const t = i / 20;
-      const x = a.x + (b.x - a.x) * t;
-      const y = a.y + (b.y - a.y) * t;
-      if (x > KEEP_OUT.x0 && x < KEEP_OUT.x1 && y > KEEP_OUT.y0 && y < KEEP_OUT.y1) return true;
-    }
-    return false;
-  };
-  const wirePath = (a: StandPoint, b: StandPoint) => {
-    if (!crossesKeepOut(a, b)) return hangingCablePath(a.x, a.y, b.x, b.y);
-    const drop = 648;
-    return `M ${a.x} ${a.y} C ${a.x} ${drop} ${b.x} ${drop} ${b.x} ${b.y}`;
+  const standTerminals: StandTerminal[] = (Object.keys(positions) as TerminalId[]).map((id) => ({
+    id,
+    label: TERMINAL_LABELS[id],
+    x: positions[id].x,
+    y: positions[id].y,
+  }));
+
+  // Cables must not cover the slide-wire scale numbers or its caption.
+  const RULER_LABEL_RECTS: CableRect[] = [];
+  for (let i = 0; i <= 10; i += 1) {
+    const tx = WIRE_GEOMETRY.x0 + i * ((WIRE_GEOMETRY.x1 - WIRE_GEOMETRY.x0) / 10);
+    RULER_LABEL_RECTS.push({ x0: tx - 17, y0: 512, x1: tx + 17, y1: 542 });
+  }
+  RULER_LABEL_RECTS.push({ x0: 440, y0: 530, x1: 560, y1: 564 });
+
+  const wirePath = (a: StandTerminal, b: StandTerminal) => {
+    const obstacles: CableObstacle[] = standTerminals
+      .filter((t) => t.id !== a.id && t.id !== b.id)
+      .map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const rects: CableRect[] = [...RULER_LABEL_RECTS, { x0: contactX - 32, y0: 438, x1: contactX + 32, y1: 468 }];
+    return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
 
   const resultRows = measurement
@@ -316,12 +320,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
             <TerminalStand
               variant="bench"
               svgRef={svgRef}
-              terminals={(Object.keys(positions) as TerminalId[]).map((id) => ({
-                id,
-                label: TERMINAL_LABELS[id],
-                x: positions[id].x,
-                y: positions[id].y,
-              }))}
+              terminals={standTerminals}
               wires={wires}
               selectedTerminal={selectedTerminal}
               onTerminalClick={(id) => handleTerminalClick(id as TerminalId)}

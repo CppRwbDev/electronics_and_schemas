@@ -100,6 +100,66 @@ test('results panel asks to measure instead of "not balanced" when bridge is bal
   await expect(page.getByText('Balansda emas')).toHaveCount(0);
 });
 
+test('cables stay smooth and clear of other terminals and ruler labels', async ({ page }) => {
+  await openWheatstone(page);
+  for (const [a, b] of WIRE_PAIRS) {
+    await connect(page, a, b);
+  }
+
+  const violations = await page.evaluate(() => {
+    const svg = document.querySelector('svg.stand-svg-bench');
+    if (!svg) return ['stand svg missing'];
+    const terms = [...svg.querySelectorAll<SVGCircleElement>('[data-testid^="term-"]')].map((el) => ({
+      id: el.dataset.testid!.slice(5),
+      x: parseFloat(el.getAttribute('cx')!),
+      y: parseFloat(el.getAttribute('cy')!),
+    }));
+    const wc = terms.find((t) => t.id === 'WC');
+    if (!wc) return ['WC terminal missing'];
+    const rects = [];
+    for (let i = 0; i <= 10; i += 1) {
+      const tx = 260 + i * 48;
+      rects.push({ x0: tx - 17, y0: 512, x1: tx + 17, y1: 542 });
+    }
+    rects.push({ x0: 440, y0: 530, x1: 560, y1: 564 });
+    rects.push({ x0: wc.x - 32, y0: 438, x1: wc.x + 32, y1: 468 });
+
+    const bad: string[] = [];
+    for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
+      const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
+      const [x1, y1, , , x2, y2] = nums;
+      const endIds = new Set(
+        terms
+          .filter((t) => (Math.abs(t.x - x1) < 0.6 && Math.abs(t.y - y1) < 0.6) || (Math.abs(t.x - x2) < 0.6 && Math.abs(t.y - y2) < 0.6))
+          .map((t) => t.id),
+      );
+      const maxY = Math.max(y1, y2) + 20;
+      const length = path.getTotalLength();
+      for (let s = 0; s <= length; s += 3) {
+        const pt = path.getPointAtLength(s);
+        if (pt.y > maxY) {
+          bad.push(`cable dips below terminal (y=${pt.y.toFixed(0)})`);
+          break;
+        }
+        for (const t of terms) {
+          if (!endIds.has(t.id) && Math.hypot(pt.x - t.x, pt.y - t.y) < 17) {
+            bad.push(`cable near terminal ${t.id}`);
+            break;
+          }
+        }
+        for (const r of rects) {
+          if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
+            bad.push('cable over ruler label');
+            break;
+          }
+        }
+      }
+    }
+    return bad.slice(0, 10);
+  });
+  expect(violations).toEqual([]);
+});
+
 test('Rx=A, R=5 Ω balances and measures ≈10 Ω', async ({ page }) => {
   await openWheatstone(page);
   await balanceAndMeasure(page, 'rx-a', 5);

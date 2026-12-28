@@ -51,6 +51,94 @@ export function hangingCablePath(x1: number, y1: number, x2: number, y2: number)
   return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
 }
 
+export interface CableObstacle {
+  x: number;
+  y: number;
+  r: number;
+}
+
+export interface CableRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+function quadPoint(p0: StandPoint, c: StandPoint, p1: StandPoint, t: number): StandPoint {
+  const u = 1 - t;
+  return {
+    x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x,
+    y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y,
+  };
+}
+
+/**
+ * Single smooth hanging curve between two points. Tries sag/shift variants and
+ * picks the first that clears obstacles, never dipping below `maxY`.
+ */
+export function cablePath(
+  a: StandPoint,
+  b: StandPoint,
+  opts: { obstacles?: CableObstacle[]; rects?: CableRect[]; maxY?: number } = {},
+): string {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const baseSag = Math.min(54, Math.max(12, len * 0.16));
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (ny < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const tx = dx / len;
+  const ty = dy / len;
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const limit = opts.maxY ?? Number.POSITIVE_INFINITY;
+  const obstacles = opts.obstacles ?? [];
+  const rects = opts.rects ?? [];
+
+  const violations = (c: StandPoint) => {
+    let bad = 0;
+    for (let i = 0; i <= 40; i += 1) {
+      const p = quadPoint(a, c, b, i / 40);
+      if (p.y > limit) bad += 1;
+      for (const o of obstacles) {
+        if (Math.hypot(p.x - o.x, p.y - o.y) < o.r) {
+          bad += 1;
+          break;
+        }
+      }
+      for (const r of rects) {
+        if (p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1) {
+          bad += 1;
+          break;
+        }
+      }
+    }
+    return bad;
+  };
+
+  const sags = [baseSag, baseSag * 0.45, baseSag * 1.5, -baseSag * 0.35];
+  const shifts = [0, 70, -70, 140, -140, 220, -220];
+  let best: StandPoint | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const s of sags) {
+    for (const sh of shifts) {
+      const c = { x: mx + nx * s + tx * sh, y: my + ny * s + ty * sh };
+      const score = violations(c);
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+        if (score === 0) return `M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`;
+      }
+    }
+  }
+  const c = best ?? { x: mx + nx * baseSag, y: my + ny * baseSag };
+  return `M ${a.x} ${a.y} Q ${c.x} ${c.y} ${b.x} ${b.y}`;
+}
+
 function useSmoothed(value: number): number {
   const [shown, setShown] = useState(value);
   const shownRef = useRef(value);
