@@ -41,6 +41,17 @@ async function balanceAndMeasure(page: Page, rxId: string, rOhm: number) {
   await page.getByRole('button', { name: /Balanslash va o/ }).click();
 }
 
+test('galvanometer readout shows — until the bridge is wired, then µA', async ({ page }) => {
+  await openWheatstone(page);
+  const readout = page.getByTestId('meter-readout');
+  await expect(readout).toHaveText('—');
+
+  for (const [a, b] of WIRE_PAIRS) {
+    await connect(page, a, b);
+  }
+  await expect(readout).toContainText('µA');
+});
+
 test('Rx=A, R=5 Ω balances and measures ≈10 Ω', async ({ page }) => {
   await openWheatstone(page);
   await balanceAndMeasure(page, 'rx-a', 5);

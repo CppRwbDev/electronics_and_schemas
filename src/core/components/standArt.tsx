@@ -217,7 +217,7 @@ export function AnalogMeter({
         <polygon points={`${cx - 3},${cy + 8} ${cx + 3},${cy + 8} ${cx},${cy - 32}`} fill="#b71c1c" />
         <circle cx={cx} cy={cy} r={4.5} fill="#3e342c" />
       </g>
-      <text x={cx} y={y + 136} textAnchor="middle" className="component-value">{readout}</text>
+      <text x={cx} y={y + 136} textAnchor="middle" className="component-value" data-testid="meter-readout">{readout}</text>
     </g>
   );
 }

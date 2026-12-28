@@ -56,6 +56,14 @@ const TERMINAL_LABELS: Record<TerminalId, string> = {
   Tc: 'T3',
 };
 
+const WIRING_ERROR_KEYS = new Set([
+  'wheatstone.err.short',
+  'wheatstone.err.sourceAcross',
+  'wheatstone.err.rxLink',
+  'wheatstone.err.rLink',
+  'wheatstone.err.galvLink',
+]);
+
 function ReferenceSchematic({ t }: { t: (key: string) => string }) {
   const pos = terminalPositions(50);
   const links: Array<[TerminalId, TerminalId]> = [
@@ -149,6 +157,9 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     relative: 0.02,
     absolute: 5e-11,
   });
+  const meterLive = !result.analysis.errors.some((key) => WIRING_ERROR_KEYS.has(key));
+  const meterAmps = meterLive ? galvCurrentDisplay : 0;
+  const meterReadout = meterLive ? `${(galvCurrentDisplay * 1e6).toFixed(2)} µA` : '—';
 
   const addWire = (a: string, b: string) => {
     if (a === b) return;
@@ -318,9 +329,9 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               <AnalogMeter
                 x={665}
                 y={280}
-                amperes={galvCurrentDisplay}
+                amperes={meterAmps}
                 caption={t('wheatstone.galvanometer')}
-                readout={formatVolt(galvVoltageDisplay)}
+                readout={meterReadout}
               />
               <SlideWire x0={WIRE_GEOMETRY.x0} x1={WIRE_GEOMETRY.x1} y={WIRE_GEOMETRY.y} label={t('wheatstone.wire')} />
               <BusBar x1={470} x2={610} y={120} />
