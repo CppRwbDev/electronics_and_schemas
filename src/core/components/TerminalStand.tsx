@@ -49,6 +49,38 @@ export function TerminalStand({
   const [vx, vy, vw, vh] = viewBox.split(/[\s,]+/).map(Number);
   const bench = variant === 'bench';
   const armed = Boolean(selectedTerminal);
+
+  // Enlarged touch targets must not overlap: shrink each socket's hit ellipse
+  // on whichever axis is needed until every pair of boxes is clear.
+  const HIT_MAX = 30;
+  const HIT_MIN = 8;
+  const hitRx = terminals.map(() => HIT_MAX);
+  const hitRy = terminals.map(() => HIT_MAX);
+  for (let iter = 0; iter < 16; iter += 1) {
+    let changed = false;
+    for (let i = 0; i < terminals.length; i += 1) {
+      for (let j = i + 1; j < terminals.length; j += 1) {
+        const dx = Math.abs(terminals[i].x - terminals[j].x);
+        const dy = Math.abs(terminals[i].y - terminals[j].y);
+        if (dx >= hitRx[i] + hitRx[j] || dy >= hitRy[i] + hitRy[j]) continue;
+        const needX = hitRx[i] + hitRx[j] - dx;
+        const needY = hitRy[i] + hitRy[j] - dy;
+        const useX = dx < 1 ? false : dy < 1 ? true : needX <= needY;
+        const dist = useX ? dx : dy;
+        if (dist < 1) continue;
+        const radii = useX ? hitRx : hitRy;
+        const k = Math.min(1, (0.9 * dist) / (radii[i] + radii[j]));
+        const ni = Math.max(HIT_MIN, radii[i] * k);
+        const nj = Math.max(HIT_MIN, radii[j] * k);
+        if (ni !== radii[i] || nj !== radii[j]) {
+          radii[i] = ni;
+          radii[j] = nj;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
   return (
     <svg
       ref={svgRef}
@@ -116,7 +148,7 @@ export function TerminalStand({
           </g>
         );
       })}
-      {terminals.map((t) => {
+      {terminals.map((t, i) => {
         const selected = selectedTerminal === t.id;
         const ready = armed && !selected;
         if (!bench) {
@@ -146,7 +178,7 @@ export function TerminalStand({
             <text x={t.x} y={t.y - 16} textAnchor="middle" className="terminal-label">
               {t.label}
             </text>
-            <circle data-testid={`term-${t.id}`} cx={t.x} cy={t.y} r={30} className="socket-hit" />
+            <ellipse data-testid={`term-${t.id}`} cx={t.x} cy={t.y} rx={hitRx[i]} ry={hitRy[i]} className="socket-hit" />
           </g>
         );
       })}
