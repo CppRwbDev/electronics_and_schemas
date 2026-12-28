@@ -57,3 +57,24 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q6 | OK | op.overcurrent'da qizil '!' badge (pn-overcurrent) |
 | Q7 | tegishli emas | VAX Shockley modelidan, PDF nuqtalari emas |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rasm tekshiruvi foydalanuvchida |
+
+### vacuum-diode (commit: dizayn, stend bench uslubiga o'tkazildi)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | Terminallar '+','−','A','K' trubadan ≥40 px; IN/OUT yorliqlari o'ngda, A/K yoqilg'i tagida |
+| X2 | OK | 'Anod U' manba ostida, '—'/qiymatlar yon panelda; ustma-ushmaydi |
+| X3 | OK | Manba→IN/OUT StandLug straplar (OUT manba tagidan yotiq yuritilgan); A/K soketlariga metall yo'l |
+| X4 | OK | Barcha elementlar zanjirda: manba, anoda/katoda trubasi (ichida anod, katod, qizdirish, elektron nuri) |
+| X5 | OK | Terminallar '+','−','A','K'; DcSource LCD'da |Ua| (max 120 V) |
+| X6 | OK | bench shriftlari (16/17/14 px) |
+| X7 | OK | Kontent y≈173–480, markaz ~326 (svg markazi 310) — biroz past, lekin simlar uchun pastki koridor zarur edi |
+| S1–S4 | OK | cablePath; OUT trubaning ostiga (480,390) o'tkazildi — K→OUT simi shisha burchagidan qochadi; e2e sim-tozaligi o'tdi |
+| Q1 | OK | Open/short holatda Ua/Ia/soha='—'; teskari ulashda Ia≈nA saqlanadi (eski test kutilganidek) |
+| Q2 | OK | addNoise o'zgarishsiz; qiymatlar modeldan |
+| Q3 | OK | Dial yo'q; formatSI saqlandi |
+| Q4 | OK | open/short/teskari ogohlantirishlari zid emas |
+| Q5 | OK | Qator nomi 'pn.connection' qayta ishlatildi |
+| Q6 | tegishli emas | Bu labda overcurrent flag'i yo'q (model'da yo'q) |
+| Q7 | OK | 'vac.modelAssumption' sidebar+hisobotda saqlandi |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rasm tekshiruvi foydalanuvchida |

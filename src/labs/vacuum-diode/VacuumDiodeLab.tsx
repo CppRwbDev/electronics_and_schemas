@@ -5,7 +5,8 @@ import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { LineChart } from '../../core/components/LineChart';
-import { TerminalStand } from '../../core/components/TerminalStand';
+import { TerminalStand, type StandTerminal } from '../../core/components/TerminalStand';
+import { DcSource, StandLug, cablePath, type CableObstacle, type CableRect } from '../../core/components/standArt';
 import { ReportView, useReportFields } from '../../core/components/ReportView';
 import { formatAmpere, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
@@ -16,11 +17,11 @@ import { VACUUM_HEATERS, vacuumDiodeCurrent, vacuumRegion } from './model';
 interface Measurement { u: number; i: number; heater: number }
 interface Saved { wires: Wire[]; heater: number; sourceVoltage: number; history?: Measurement[] }
 
-const TERMINALS = [
-  { id: 'IN', label: '+HV', x: 520, y: 300 },
-  { id: 'OUT', label: '−', x: 520, y: 430 },
-  { id: 'A', label: 'A', x: 700, y: 300 },
-  { id: 'K', label: 'K', x: 700, y: 430 },
+const TERMINALS: StandTerminal[] = [
+  { id: 'IN', label: '+', x: 480, y: 215 },
+  { id: 'OUT', label: '−', x: 480, y: 390 },
+  { id: 'A', label: 'A', x: 740, y: 205 },
+  { id: 'K', label: 'K', x: 740, y: 445 },
 ];
 
 function Schematic({ t }: { t: (k: string) => string }) {
@@ -89,11 +90,30 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
   }, [heater]);
   const measPoints = history.filter((m) => m.heater === heater).map((m) => ({ x: m.u, y: m.i * 1000 }));
 
+  const wirePath = (a: StandTerminal, b: StandTerminal) => {
+    const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
+    const obstacles: CableObstacle[] = own.map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const rects: CableRect[] = [
+      ...own.map((t) => {
+        const half = t.label.length * 4.5 + 5;
+        return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+      }),
+      { x0: 245, y0: 168, x1: 378, y1: 320 },
+      { x0: 554, y0: 226, x1: 702, y1: 392 },
+    ];
+    return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
+  };
+
+  const beamOn = connected && ia > 1e-7;
+  const beamOpacity = Math.min(1, ia / 1.2e-3);
+  const heatNorm = Math.max(0, Math.min(1, (heater - 5) / 1));
+
+  const dash = socket.orientation === 'open' || socket.orientation === 'short';
   const resultRows = [
-    { name: t('vac.anodeVoltage'), value: formatVolt(uDisplay), unit: '' },
-    { name: t('vac.anodeCurrent'), value: formatAmpere(iDisplay), unit: '' },
-    { name: t('vac.region'), value: t(`vac.region.${region}`), unit: '' },
-    { name: t('pn.orientation.forward'), value: t(`pn.orientation.${socket.orientation}`), unit: '' },
+    { name: t('vac.anodeVoltage'), value: dash ? '—' : formatVolt(uDisplay), unit: '' },
+    { name: t('vac.anodeCurrent'), value: dash ? '—' : formatAmpere(iDisplay), unit: '' },
+    { name: t('vac.region'), value: connected ? t(`vac.region.${region}`) : '—', unit: '' },
+    { name: t('pn.connection'), value: t(`pn.orientation.${socket.orientation}`), unit: '' },
   ];
 
   if (showReport) {
@@ -133,16 +153,40 @@ export default function VacuumDiodeLab({ storage, noise, t }: LabPageProps) {
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('vac.stand')}</h2>
-          <div className="stand-frame">
+          <div className="stand-frame stand-bench">
             <TerminalStand
+              variant="bench"
               terminals={TERMINALS}
               wires={wires}
               selectedTerminal={selectedTerminal}
               onTerminalClick={onTerminal}
               onWireClick={(id) => setWires((prev) => prev.filter((w) => w.id !== id))}
               onSvgClick={() => setSelectedTerminal(null)}
+              wirePath={wirePath}
             >
-              <Schematic t={t} />
+              <DcSource x={250} y={175} volts={sourceVoltage} maxVolts={120} caption={t('vac.sourceVoltage')} />
+              <g pointerEvents="none">
+                <StandLug x1={372} y1={215} x2={470} y2={215} />
+                <StandLug x1={355} y1={295} x2={355} y2={390} />
+                <StandLug x1={355} y1={390} x2={470} y2={390} />
+              </g>
+              <g className="vac-tube" pointerEvents="none">
+                <path d="M 740 214 L 740 222 L 628 222 L 628 285" fill="none" className="art-lead" />
+                <rect x={560} y={230} width={136} height={160} rx={48} className="vac-glass" />
+                <rect x={568} y={238} width={120} height={144} rx={42} className="vac-glass-inset" />
+                <rect x={588} y={285} width={80} height={10} rx={2} className="vac-anode" />
+                {beamOn ? (
+                  <g data-testid="vac-beam">
+                    <rect x={623} y={297} width={10} height={50} rx={5} fill="#7fd4ff" opacity={0.25 + beamOpacity * 0.6} />
+                    <circle cx={628} cy={300} r={7 + beamOpacity * 8} fill="#7fd4ff" opacity={0.2 + beamOpacity * 0.5} />
+                  </g>
+                ) : null}
+                <circle cx={628} cy={361} r={12 + heatNorm * 16} fill="#ff8a3c" opacity={0.3 + heatNorm * 0.55} data-testid="vac-heater-glow" />
+                <rect x={614} y={350} width={28} height={22} rx={9} className="vac-cathode" />
+                <path d="M 620 358 l 4 4 l 4 -4 l 4 4 l 4 -4" fill="none" stroke="#ffb066" strokeWidth="1.6" />
+                <rect x={590} y={390} width={80} height={18} rx={4} className="vac-base" />
+                <path d="M 740 450 L 628 450 L 628 401" fill="none" className="art-lead" />
+              </g>
             </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>

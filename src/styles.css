@@ -238,3 +238,8 @@ body {
   .panel, .lab-card, .stand-frame { border-color: #bbb; box-shadow: none; }
   .lab-layout { grid-template-columns: 1fr; }
 }
+.vac-glass { fill: #bfe3f2; fill-opacity: 0.38; stroke: #7fa8bd; stroke-width: 1.6; }
+.vac-glass-inset { fill: none; stroke: #dff2fb; stroke-width: 1; }
+.vac-anode { fill: #98a4b0; stroke: #3d4752; stroke-width: 1; }
+.vac-cathode { fill: #5a4632; stroke: #2c1f14; stroke-width: 1.2; }
+.vac-base { fill: #8b97a3; stroke: #4a545e; stroke-width: 1.2; }
