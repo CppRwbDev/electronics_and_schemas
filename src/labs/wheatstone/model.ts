@@ -1,0 +1,225 @@
+import { solveDcCircuit, type DcCircuit, type DcSolution } from '../../engines/circuit';
+
+export const WIRE_LENGTH_M = 1;
+export const WIRE_RESISTANCE_OHM = 10;
+export const GALVANOMETER_RESISTANCE_OHM = 10_000_000;
+export const BALANCE_TOLERANCE_V = 0.001;
+export const MAX_SOURCE_VOLTAGE = 2;
+export const GMIN_RESISTANCE_OHM = 1_000_000_000;
+
+export interface RxOption {
+  id: string;
+  label: string;
+  value: number;
+}
+
+export const RX_OPTIONS: RxOption[] = [
+  { id: 'rx-a', label: 'A', value: 10 },
+  { id: 'rx-b', label: 'B', value: 100 },
+  { id: 'rx-c', label: 'C', value: 1000 },
+];
+
+export const TERMINAL_IDS = [
+  'SP',
+  'SN',
+  'WL',
+  'WR',
+  'WC',
+  'Rxa',
+  'Rxb',
+  'Ra',
+  'Rb',
+  'Ga',
+  'Gb',
+  'Ta',
+  'Tb',
+  'Tc',
+] as const;
+
+export type TerminalId = (typeof TERMINAL_IDS)[number];
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+const WIRE_X0 = 260;
+const WIRE_X1 = 740;
+const WIRE_Y = 500;
+
+export function terminalPositions(contactCm: number): Record<TerminalId, Point> {
+  const x = WIRE_X0 + (contactCm / 100) * (WIRE_X1 - WIRE_X0);
+  return {
+    SP: { x: 190, y: 370 },
+    SN: { x: 190, y: 410 },
+    WL: { x: WIRE_X0, y: WIRE_Y },
+    WR: { x: WIRE_X1, y: WIRE_Y },
+    WC: { x, y: WIRE_Y },
+    Rxa: { x: 300, y: 207 },
+    Rxb: { x: 450, y: 207 },
+    Ra: { x: 620, y: 207 },
+    Rb: { x: 800, y: 207 },
+    Ga: { x: 560, y: 300 },
+    Gb: { x: 640, y: 370 },
+    Ta: { x: 480, y: 120 },
+    Tb: { x: 540, y: 120 },
+    Tc: { x: 600, y: 120 },
+  };
+}
+
+export const WIRE_GEOMETRY = { x0: WIRE_X0, x1: WIRE_X1, y: WIRE_Y };
+
+class Dsu {
+  private parent = new Map<string, string>();
+
+  find(x: string): string {
+    if (!this.parent.has(x)) this.parent.set(x, x);
+    let root = x;
+    while (this.parent.get(root) !== root) {
+      root = this.parent.get(root)!;
+    }
+    let cur = x;
+    while (this.parent.get(cur) !== cur) {
+      const next = this.parent.get(cur)!;
+      this.parent.set(cur, root);
+      cur = next;
+    }
+    return root;
+  }
+
+  union(a: string, b: string): void {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra !== rb) this.parent.set(ra, rb);
+  }
+
+  ensure(x: string): void {
+    if (!this.parent.has(x)) this.parent.set(x, x);
+  }
+}
+
+export interface WheatstoneInput {
+  wires: Array<{ a: string; b: string }>;
+  contactCm: number;
+  rOhm: number;
+  sourceVoltage: number;
+  rx: number;
+}
+
+export interface WheatstoneAnalysis {
+  correct: boolean;
+  errors: string[];
+  balanced: boolean;
+  canMeasure: boolean;
+  s1: number;
+  s2: number;
+  nodeOf: Record<TerminalId, string>;
+}
+
+export interface WheatstoneResult {
+  circuit: DcCircuit;
+  solution: DcSolution;
+  analysis: WheatstoneAnalysis;
+  galvanometerVoltage: number;
+  galvanometerCurrent: number;
+  measuredRx?: number;
+}
+
+function clampContact(contactCm: number): number {
+  return Math.min(99, Math.max(1, contactCm));
+}
+
+export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
+  const contactCm = clampContact(input.contactCm);
+  const s1 = contactCm / 100;
+  const s2 = (100 - contactCm) / 100;
+
+  const dsu = new Dsu();
+  for (const id of TERMINAL_IDS) dsu.ensure(id);
+  dsu.union('Ta', 'Tb');
+  dsu.union('Tb', 'Tc');
+  if (contactCm <= 0) dsu.union('WL', 'WC');
+  if (contactCm >= 100) dsu.union('WC', 'WR');
+  const terminalSet = new Set<string>(TERMINAL_IDS);
+  for (const w of input.wires) {
+    if (terminalSet.has(w.a) && terminalSet.has(w.b)) dsu.union(w.a, w.b);
+  }
+
+  const nodeOf = {} as Record<TerminalId, string>;
+  for (const id of TERMINAL_IDS) nodeOf[id] = dsu.find(id);
+
+  const n = (id: TerminalId) => nodeOf[id];
+  const resistors: DcCircuit['resistors'] = [];
+  const sources: DcCircuit['sources'] = [];
+
+  const rValue = Math.max(input.rOhm, 0.1);
+  const rxValue = Math.max(input.rx, 0.1);
+
+  resistors.push({ a: n('Rxa'), b: n('Rxb'), resistance: rxValue });
+  resistors.push({ a: n('Ra'), b: n('Rb'), resistance: rValue });
+  resistors.push({ a: n('Ga'), b: n('Gb'), resistance: GALVANOMETER_RESISTANCE_OHM });
+
+  if (s1 > 0) resistors.push({ a: n('WL'), b: n('WC'), resistance: WIRE_RESISTANCE_OHM * s1 });
+  if (s2 > 0) resistors.push({ a: n('WC'), b: n('WR'), resistance: WIRE_RESISTANCE_OHM * s2 });
+
+  sources.push({ positive: n('SP'), negative: n('SN'), voltage: input.sourceVoltage });
+
+  const nodeSet = new Set<string>();
+  for (const r of resistors) {
+    nodeSet.add(r.a);
+    nodeSet.add(r.b);
+  }
+  for (const s of sources) {
+    nodeSet.add(s.positive);
+    nodeSet.add(s.negative);
+  }
+  const ground = n('SN');
+  for (const node of nodeSet) {
+    if (node !== ground) resistors.push({ a: node, b: ground, resistance: GMIN_RESISTANCE_OHM });
+  }
+
+  const circuit: DcCircuit = { nodes: [...nodeSet], resistors, sources };
+  const solution = solveDcCircuit(circuit);
+
+  const galvVoltage = solution.voltages[n('Gb')] !== undefined && solution.voltages[n('Ga')] !== undefined
+    ? solution.voltages[n('Gb')] - solution.voltages[n('Ga')]
+    : NaN;
+  const galvCurrent = Number.isFinite(galvVoltage) ? galvVoltage / GALVANOMETER_RESISTANCE_OHM : NaN;
+
+  const sameSet = (a: string, b: string, c: string, d: string) => {
+    const left = new Set([a, b]);
+    const right = new Set([c, d]);
+    return left.size === 2 && right.size === 2 && left.has(c) && left.has(d) && right.has(a) && right.has(b);
+  };
+
+  const errors: string[] = [];
+  if (n('SP') === n('SN')) errors.push('wheatstone.err.short');
+  if (!(sameSet(n('SP'), n('SN'), n('WL'), n('WR')))) errors.push('wheatstone.err.sourceAcross');
+  const tNode = n('Ta');
+  if (!sameSet(n('Rxa'), n('Rxb'), n('WL'), tNode)) errors.push('wheatstone.err.rxLink');
+  if (!sameSet(n('Ra'), n('Rb'), n('WR'), tNode)) errors.push('wheatstone.err.rLink');
+  if (!sameSet(n('Ga'), n('Gb'), tNode, n('WC'))) errors.push('wheatstone.err.galvLink');
+  if (input.sourceVoltage > MAX_SOURCE_VOLTAGE + 1e-9) errors.push('wheatstone.err.voltage');
+  if (input.rOhm < 1) errors.push('wheatstone.err.rValue');
+
+  const balanced = Number.isFinite(galvVoltage) && Math.abs(galvVoltage) <= BALANCE_TOLERANCE_V;
+  const canMeasure = errors.length === 0 && balanced && s2 > 0;
+  const measuredRx = canMeasure ? (rValue * s1) / s2 : undefined;
+
+  return {
+    circuit,
+    solution,
+    analysis: {
+      correct: errors.length === 0,
+      errors,
+      balanced,
+      canMeasure,
+      s1,
+      s2,
+      nodeOf,
+    },
+    galvanometerVoltage: galvVoltage,
+    galvanometerCurrent: galvCurrent,
+    measuredRx,
+  };
+}
