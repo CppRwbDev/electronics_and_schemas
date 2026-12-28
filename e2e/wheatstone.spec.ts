@@ -219,20 +219,26 @@ test('task checklist auto-marks completed PDF steps', async ({ page }) => {
     await connect(page, a, b);
   }
   await expect(page.getByTestId('ws-step-wire')).toHaveClass(/step-done/);
+  // R untouched yet -> rhalf stays pending even though a default R exists;
+  // step checks must not leak the hidden actual Rx, so "R entered" is the
+  // only thing this step verifies.
+  await expect(page.getByTestId('ws-step-rhalf')).not.toHaveClass(/step-done/);
   // U=1 V is the default -> volt step already done.
   // Move away from balance (contact 30 cm) so slide/write stay pending.
-  await page.getByLabel(/O.zgaruvchan R/).fill('100');
+  // '100.0' (not '100') so the input event actually fires — the field
+  // already shows the default 100 and an unchanged fill is a no-op.
+  await page.getByLabel(/O.zgaruvchan R/).fill('100.0');
   await page.getByLabel(/Kontakt holati/).fill('30');
   await expect(page.getByTestId('ws-step-volt')).toHaveClass(/step-done/);
+  await expect(page.getByTestId('ws-step-rhalf')).toHaveClass(/step-done/);
   await expect(page.getByTestId('ws-step-slide')).not.toHaveClass(/step-done/);
   await expect(page.getByTestId('ws-step-write')).not.toHaveClass(/step-done/);
 
-  // balance + record for rx-b (R=100 is outside the Rx/2 hint range -> rhalf stays undone)
+  // balance + record for rx-b
   await page.getByLabel(/Kontakt holati/).fill('49.802');
   await page.getByRole('button', { name: /Balanslash va o/ }).click();
   await expect(page.getByTestId('ws-step-slide')).toHaveClass(/step-done/);
   await expect(page.getByTestId('ws-step-write')).toHaveClass(/step-done/);
-  await expect(page.getByTestId('ws-step-rhalf')).not.toHaveClass(/step-done/);
   await expect(page.getByTestId('ws-step-repeat')).not.toHaveClass(/step-done/);
 
   // second Rx variant -> repeat step completes in both method groups

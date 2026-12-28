@@ -38,6 +38,7 @@ interface SavedState {
   rxId: string;
   history?: Measurement[];
   rxDone?: string[];
+  rSet?: boolean;
   report?: ReportFields;
 }
 
@@ -118,6 +119,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
   const [history, setHistory] = useState<Measurement[]>(saved?.history ?? []);
   const [rxDone, setRxDone] = useState<string[]>(saved?.rxDone ?? []);
+  const [rSet, setRSet] = useState<boolean>(saved?.rSet ?? false);
   const [showReport, setShowReport] = useState(false);
   const [report, setReport] = useState<ReportFields>(
     saved?.report ?? { name: '', group: '', date: new Date().toISOString().slice(0, 10), conclusion: '' },
@@ -130,8 +132,8 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   const rxActual = rxActualForOption(rxOption);
 
   useEffect(() => {
-    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, report } satisfies SavedState);
-  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, report]);
+    saveJson(storage, 'wheatstone', { wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, rSet, report } satisfies SavedState);
+  }, [storage, wires, contactCm, rOhm, sourceVoltage, rxId, history, rxDone, rSet, report]);
 
   const result = useMemo(
     () =>
@@ -196,6 +198,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
     clearWires();
     setContactCm(50);
     setROhm(100);
+    setRSet(false);
     setSourceVoltage(1);
     setRxId('rx-b');
     setMeasurement(null);
@@ -279,14 +282,16 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   // automatically from the stand state; they never block the student.
   const wiringOk = !result.analysis.errors.some((key) => WIRING_ERROR_KEYS.has(key));
   const uIs1v = Math.abs(sourceVoltage - 1) <= 0.051;
-  const rNearHalfRx = rOhm >= rxActual * 0.25 && rOhm <= rxActual * 0.75;
+  // Step checks must only reflect state the student can see — never the
+  // hidden actual Rx. "R entered" is tracked via rSet (set by the R input).
+  const rEntered = rSet;
   const contactAtMid = Math.abs(contactCm - 50) <= 0.5;
   const hasMeasurement = history.length > 0;
   const repeatedRx = rxDone.length >= 2;
   const stepDefs: Array<{ group: 'm1' | 'm2'; key: string; done: boolean }> = [
     { group: 'm1', key: 'wire', done: wiringOk },
     { group: 'm1', key: 'volt', done: uIs1v },
-    { group: 'm1', key: 'rhalf', done: rNearHalfRx },
+    { group: 'm1', key: 'rhalf', done: rEntered },
     { group: 'm1', key: 'slide', done: result.analysis.balanced },
     { group: 'm1', key: 'write', done: hasMeasurement },
     { group: 'm1', key: 'repeat', done: repeatedRx },
@@ -434,7 +439,10 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
             <NumberInput
               label={t('wheatstone.variableR')}
               value={rOhm}
-              onChange={setROhm}
+              onChange={(v) => {
+                setROhm(v);
+                setRSet(true);
+              }}
               min={1}
               max={10000}
               step={1}
