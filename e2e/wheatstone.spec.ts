@@ -17,18 +17,20 @@ async function connect(page: Page, a: string, b: string) {
   await page.locator(`[data-testid="term-${b}"]`).click();
 }
 
-test('Wheatstone bridge balances and measures Rx ≈ 10 Ω', async ({ page }) => {
+async function openWheatstone(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Ochish' }).first().click();
   await expect(page).toHaveURL(/#\/lab\/wheatstone/);
+}
 
-  await page.getByLabel(/Noma/).selectOption('rx-a');
-  await page.getByLabel(/O.zgaruvchan R/).fill('5');
+async function balanceAndMeasure(page: Page, rxId: string, rOhm: number) {
+  await page.getByLabel(/Noma/).selectOption(rxId);
+  await page.getByLabel(/O.zgaruvchan R/).fill(String(rOhm));
 
-  const option = RX_OPTIONS.find((o) => o.id === 'rx-a');
-  if (!option) throw new Error('rx-a missing');
+  const option = RX_OPTIONS.find((o) => o.id === rxId);
+  if (!option) throw new Error(`${rxId} missing`);
   const actualRx = rxActualForOption(option);
-  const ratio = actualRx / 5;
+  const ratio = actualRx / rOhm;
   const contactCm = (ratio / (1 + ratio)) * 100;
   await page.getByLabel(/Kontakt holati/).fill(contactCm.toFixed(3));
 
@@ -37,8 +39,22 @@ test('Wheatstone bridge balances and measures Rx ≈ 10 Ω', async ({ page }) =>
   }
 
   await page.getByRole('button', { name: /Balanslash va o/ }).click();
+}
+
+test('Rx=A, R=5 Ω balances and measures ≈10 Ω', async ({ page }) => {
+  await openWheatstone(page);
+  await balanceAndMeasure(page, 'rx-a', 5);
 
   const measured = page.getByRole('row', { name: /lchangan Rx/ });
   await expect(measured).toBeVisible();
   await expect(measured).toContainText('10.1');
+});
+
+test('Rx=B, R=100 Ω balances and measures ≈99.2 Ω', async ({ page }) => {
+  await openWheatstone(page);
+  await balanceAndMeasure(page, 'rx-b', 100);
+
+  const measured = page.getByRole('row', { name: /lchangan Rx/ });
+  await expect(measured).toBeVisible();
+  await expect(measured).toContainText('99.19');
 });
