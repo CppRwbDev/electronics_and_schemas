@@ -547,7 +547,7 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
                 { name: isCc ? 'U_EK' : 'U_CE', value: live.uce.toFixed(1), unit: 'V' },
                 { name: 'I_B', value: formatAmpere(ibD), unit: '' },
                 { name: isCc ? 'I_E' : 'I_C', value: formatAmpere(isCc ? ieD : icD), unit: '' },
-                { name: 'β = Ic/Ib', value: Number.isFinite(betaShown) ? betaShown.toFixed(1) : '—', unit: '' },
+                { name: isCc ? 'β = Ie/Ib − 1' : 'β = Ic/Ib', value: Number.isFinite(betaShown) ? betaShown.toFixed(1) : '—', unit: '' },
               ]}
             />
             {warnings.map((w) => (

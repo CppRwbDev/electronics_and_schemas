@@ -59,13 +59,13 @@ function MeasurementTable({ rows, t }: { rows: Measurement[]; t: (k: string) => 
       columns={[
         { key: 'point', label: t('pn.col.point') },
         { key: 'u', label: t('pn.col.u') },
-        { key: 'i', label: t('pn.col.i') },
+        { key: 'i', label: t('pn.col.iAuto') },
         { key: 'r', label: t('pn.col.r') },
       ]}
       rows={rows.map((m, i) => ({
         point: i + 1,
         u: m.u.toFixed(3),
-        i: (m.i * 1000).toFixed(4),
+        i: formatAmpere(m.i),
         r: Number.isFinite(m.r) ? m.r.toFixed(1) : '—',
       }))}
       emptyText="—"

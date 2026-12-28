@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LED_MODELS, ledOperatingPoint } from '../src/labs/led/model';
 import { PN_DIODE_MODELS, pnOperatingPoint, rectificationCoefficient } from '../src/labs/pn-diode/model';
+import { formatAmpere } from '../src/core/format';
 
 async function connect(page: Page, a: string, b: string) {
   await page.locator(`[data-testid="term-${a}"]`).click();
@@ -31,6 +32,8 @@ test('LED: forward wiring, measurement, reverse wiring and report', async ({ pag
   await expect(page.getByText('Xulosa')).toBeVisible();
 
   const reportTable = page.locator('.report-view table').last();
+  await expect(reportTable).toContainText('LED turi');
+  await expect(reportTable).toContainText('Yashil');
   await expect(reportTable).toContainText(op.diodeVoltage.toFixed(3));
   await expect(reportTable).toContainText((op.current * 1000).toFixed(3));
 
@@ -176,7 +179,7 @@ test('pn-diode: forward/reverse measurement, R=U/I, K and report', async ({ page
     .locator('.report-view section.panel', { has: page.getByRole('heading', { name: 'To‘g‘ri', exact: true }) })
     .locator('table');
   await expect(fwdTable).toContainText(Math.abs(fwd.diodeVoltage).toFixed(3));
-  await expect(fwdTable).toContainText((fwd.current * 1000).toFixed(4));
+  await expect(fwdTable).toContainText(formatAmpere(fwd.current));
   await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
 
   await page.getByRole('button', { name: /Simlarni tozalash/ }).click();
@@ -191,6 +194,7 @@ test('pn-diode: forward/reverse measurement, R=U/I, K and report', async ({ page
     .locator('.report-view section.panel', { has: page.getByRole('heading', { name: 'Teskari', exact: true }) })
     .locator('table');
   await expect(revTable).toContainText(Math.abs(rev.diodeVoltage).toFixed(3));
+  await expect(revTable).toContainText('nA');
 });
 
 test('pn-diode stand: cables clear terminals, open circuit shows —, overcurrent badge', async ({ page }) => {

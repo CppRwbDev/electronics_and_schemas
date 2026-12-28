@@ -4,7 +4,7 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   await page.goto('/#/lab/bjt-characteristics');
 
   await expect(page.getByText('Model taxminiy')).toBeVisible();
-  const live = page.locator('section.panel').filter({ hasText: 'β = Ic/Ib' });
+  const live = page.locator('section.panel').filter({ hasText: 'I_B' });
 
   // CE input mode: Ib=f(Ube) at Uce=4 V
   await page.getByLabel('UbemV').fill('300');
@@ -47,6 +47,8 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   await page.getByLabel('UbkmV').fill('3620'); // ube=0.38 -> Ib grows
   const ccIb2A = parseAmp((await live.getByRole('row', { name: 'I_B' }).textContent()) ?? '');
   expect(ccIb2A).toBeGreaterThan(ccIbA * 3);
+  // UK modes label beta as Ie/Ib - 1
+  await expect(live.getByRole('row', { name: /β = Ie\/Ib − 1/ })).toBeVisible();
   await page.getByRole('button', { name: 'O‘lchash' }).click();
   await expect(page.locator('.line-chart circle').first()).toBeVisible();
 

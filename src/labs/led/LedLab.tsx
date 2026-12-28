@@ -141,11 +141,18 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
           <DataTable
             columns={[
               { key: 'point', label: t('led.col.point') },
+              { key: 'led', label: t('led.col.type') },
               { key: 'u', label: t('led.col.u') },
               { key: 'i', label: t('led.col.i') },
               { key: 'r', label: t('led.col.r') },
             ]}
-            rows={history.map((m, i) => ({ point: i + 1, u: m.u.toFixed(3), i: (m.i * 1000).toFixed(3), r: Number.isFinite(m.r) ? m.r.toFixed(1) : '—' }))}
+            rows={history.map((m, i) => ({
+              point: i + 1,
+              led: m.led ? t(`led.${m.led}`) : '—',
+              u: m.u.toFixed(3),
+              i: (m.i * 1000).toFixed(3),
+              r: Number.isFinite(m.r) ? m.r.toFixed(1) : '—',
+            }))}
             emptyText="—"
           />
         </section>

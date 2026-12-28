@@ -1,5 +1,7 @@
 # Verify — yakuniy hisobot
 
+> `tuzatish` branchida tuzatilgan kichik kamchiliklar: pn-diode hisobotida teskari tok `nA`/`µA` da (`formatAmpere`), led hisobotiga LED turi ustuni (uz/ru/en), bjt-characteristics UK rejimida β yorlig'i `β = Ie/Ib − 1`.
+
 PDF tekshiruvlari `tekshiruv` branchida, `mavzular_Bo_yicha_pdflar/` asosida bittan-bitta bajarildi. Har bir lab uchun batafsil hisobot: `docs/verify/<lab>.md`.
 
 ## 1. Lablar bo'yicha umumiy jadval
@@ -42,10 +44,7 @@ Umumiy: **9/9 lab tekshirildi, 1 ta kod xatosi topilib tuzatildi** (led 30 mA fl
 |---|---|---|---|
 | **Teskari ulashda `Ua` = 0 V** | `vacuum-diode` | Manba teskari qo'yilganda `Ua=0.00 V` ko'rsatiladi (fizikada −Ua); `Ia=0` va ogohlantirish to'g'ri | **Kichik** — ishora qo'shish |
 | **R < 1 Ω kiritib bo'lmaydi** | `wheatstone` | `NumberInput min=1`; PDF da 0–1 Ω dekadasi bor | **Kichik** — min=0 + model chegarasi |
-| **Teskari tok hisobotda mA da ko'rinadi** | `pn-diode` | Si teskari −1 nA → `-0.0000` mA; jonli panel `nA` da to'g'ri. Hisobot `toFixed(4)` mA | **Kichik** — `formatAmpere` ga o'tkazish |
-| **Hisobot jadvalida LED ustuni yo'q** | `led` | `Measurement.led` saqlanadi lekin hisobotda chiqmaydi; 4 xil LED aralashadi | **Kichik** — ustun qo'shish |
 | **Energiya hisobi ko'rsatilmaydi** | `lc-oscillation` | E=½CV²/½LI² PDF da ham alohida mashq emas, lekin so'nish tahlili uchun foydali | **Kichik** — natija qatori |
-| **UK rejimida β yorlig'i `β = Ic/Ib`** | `bjt-characteristics` | Qiymat `Ie/Ib−1` to'g'ri, lekin yorliq UE formulasini ko'rsatadi | **Kichik** — shartli yorliq |
 | **UB (umumiy baza) sxemasi yo'q** | `bjt-characteristics` | Nazorat savol 3: "ulanish sxemalarini chizing" — UE/UK bor, UB faqat nazariyada | **Kichik** — 3-rejim sxemasi qo'shish (ixtiyoriy) |
 | **Bosqichma-bosqich topshiriqlar** | `vacuum-diode`, `pn-diode`, `bjt-junctions`, `led` | Yuqoridagi umumiy band — bu lablarda ham PDF tartibi bor | yuqoridagi band bilan bir xil |
 
