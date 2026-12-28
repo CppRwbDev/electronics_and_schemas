@@ -1,0 +1,10 @@
+# Manba PDFlar faqat o'qish uchun; repoga chiqmasin
+mavzular_Bo_yicha_pdflar/
+
+# Build/test artefaktlari
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.local
