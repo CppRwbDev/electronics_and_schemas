@@ -146,7 +146,7 @@ export function TerminalStand({
             <text x={t.x} y={t.y - 16} textAnchor="middle" className="terminal-label">
               {t.label}
             </text>
-            <circle data-testid={`term-${t.id}`} cx={t.x} cy={t.y} r={18} className="socket-hit" />
+            <circle data-testid={`term-${t.id}`} cx={t.x} cy={t.y} r={30} className="socket-hit" />
           </g>
         );
       })}

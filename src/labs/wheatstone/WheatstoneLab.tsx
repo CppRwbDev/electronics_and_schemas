@@ -277,7 +277,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
       <ReportView
         title={t('labs.wheatstone.title')}
         goal={t('wheatstone.goal')}
-        schematic={<ReferenceSchematic t={t} />}
+        schematic={<div className="chart-scroll"><ReferenceSchematic t={t} /></div>}
         report={report}
         onReportChange={(patch) => setReport((p) => ({ ...p, ...patch }))}
         onBack={() => setShowReport(false)}
@@ -375,7 +375,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 }}
                 style={{ cursor: 'grab' }}
               >
-                <rect x={contactX - 20} y={WIRE_GEOMETRY.y - 36} width={40} height={52} fill="transparent" />
+                <rect x={contactX - 31} y={WIRE_GEOMETRY.y - 45} width={62} height={100} fill="transparent" />
                 <path d={`M ${contactX - 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 5} ${WIRE_GEOMETRY.y + 8} L ${contactX - 5} ${WIRE_GEOMETRY.y + 8} Z`} fill="#c5ced6" stroke="#2c343c" strokeWidth="1.2" />
                 <text x={contactX} y={WIRE_GEOMETRY.y + 76} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
               </g>
@@ -508,7 +508,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
 
           <details className="panel">
             <summary>{t('wheatstone.reference')}</summary>
-            <ReferenceSchematic t={t} />
+            <div className="chart-scroll"><ReferenceSchematic t={t} /></div>
           </details>
         </aside>
       </div>

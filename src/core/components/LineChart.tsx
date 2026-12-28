@@ -59,6 +59,7 @@ export function LineChart({
     return out;
   };
   return (
+    <div className="chart-scroll">
     <svg className="line-chart" viewBox={`0 0 ${width} ${height}`} role="img">
       {ticks(x0, x1).map((v) => (
         <g key={`x${v}`}>
@@ -100,5 +101,6 @@ export function LineChart({
         {yLabel}
       </text>
     </svg>
+    </div>
   );
 }

@@ -117,6 +117,20 @@ body {
   .data-table { min-width: 560px; }
 }
 
+@media (max-width: 600px) {
+  /* touch targets: >=44px tall, 16px inputs to avoid iOS auto-zoom */
+  .btn { min-height: 44px; padding: 10px 14px; font-size: 16px; }
+  .field input, .field select { font-size: 16px; min-height: 44px; }
+  .report-textarea { font-size: 16px; }
+  .data-table { font-size: 15px; }
+  .stand-frame, .table-scroll, .chart-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .line-chart { min-width: 520px; }
+  .reference-svg { min-width: 560px; }
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -222,6 +236,7 @@ body {
 .data-table th { color: var(--muted); font-weight: 600; }
 
 .line-chart { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.chart-scroll { overflow-x: auto; }
 .line-chart .grid { stroke: #e5e9ef; stroke-width: 1; }
 .line-chart .tick { font-size: 11px; fill: var(--muted); }
 .line-chart .axis-label { font-size: 12px; fill: var(--ink); }
