@@ -147,7 +147,7 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
       }),
       { x0: 245, y0: 203, x1: 378, y1: 356 },
       { x0: 306, y0: 208, x1: 476, y1: 330 },
-      { x0: 845, y0: 298, x1: 966, y1: 412 },
+      { x0: 840, y0: 290, x1: 970, y1: 416 },
       { x0: 772, y0: 394, x1: 948, y1: 478 },
     ];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
@@ -226,27 +226,28 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
                 <path d="M 880 398 L 880 410 L 800 410 L 800 250 L 769 250" fill="none" className="art-lead" />
                 <path d="M 910 398 L 910 425 L 785 425 L 785 360 L 769 360" fill="none" className="art-lead" />
                 <path d="M 940 398 L 940 440 L 769 440 L 769 470" fill="none" className="art-lead" />
-                <ellipse cx={905} cy={355} rx={58} ry={52} className="art-case" />
-                <ellipse cx={905} cy={355} rx={46} ry={40} className="art-case-inset" />
-                <text x={880} y={390} textAnchor="middle" className="component-value">E</text>
-                <text x={910} y={390} textAnchor="middle" className="component-value">C</text>
-                <text x={940} y={390} textAnchor="middle" className="component-value">B</text>
+                <rect x={845} y={296} width={120} height={104} rx={8} fill="#3d4752" stroke="#22262c" strokeWidth={2} />
+                <circle cx={905} cy={320} r={12} fill="#c3ccd4" stroke="#5f6a76" strokeWidth={1.5} />
+                <circle cx={905} cy={320} r={7.5} fill="#2c333c" stroke="#171c20" strokeWidth={1} />
+                <text x={880} y={390} textAnchor="middle" className="art-marking">E</text>
+                <text x={910} y={390} textAnchor="middle" className="art-marking">C</text>
+                <text x={940} y={390} textAnchor="middle" className="art-marking">B</text>
                 {glowOn && op.junction ? (
                   <circle
                     cx={JUNCTION_GLOW_X[op.junction]}
-                    cy={362}
+                    cy={406}
                     r={6 + glowLevel * 8}
                     fill={glowColor}
                     opacity={0.25 + glowLevel * 0.6}
                     data-testid="bjt-glow"
                   />
                 ) : null}
-                <text x={905} y={325} textAnchor="middle" className="component-label">{model.id.toUpperCase()}</text>
-                <text x={905} y={345} textAnchor="middle" className="component-value">{model.type.toUpperCase()}</text>
+                <text x={905} y={352} textAnchor="middle" className="art-marking" fontSize={16} fontWeight={800}>{model.id.toUpperCase()}</text>
+                <text x={905} y={370} textAnchor="middle" className="art-marking" fontSize={11} fontWeight={500}>{model.type.toUpperCase()}</text>
                 {op.overcurrent ? (
                   <g data-testid="bjt-overcurrent">
-                    <circle cx={948} cy={312} r={12} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
-                    <text x={948} y={317} textAnchor="middle" className="art-ir-text">!</text>
+                    <circle cx={975} cy={288} r={12} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <text x={975} y={293} textAnchor="middle" className="art-ir-text">!</text>
                   </g>
                 ) : null}
               </g>

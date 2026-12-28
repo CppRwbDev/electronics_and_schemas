@@ -85,7 +85,7 @@ test('bjt stand: package pins labeled, open shows —, cables clear leads', asyn
     const rects = [
       { x0: 245, y0: 203, x1: 378, y1: 356 },
       { x0: 306, y0: 208, x1: 476, y1: 330 },
-      { x0: 845, y0: 298, x1: 966, y1: 412 },
+      { x0: 840, y0: 290, x1: 970, y1: 416 },
       { x0: 772, y0: 394, x1: 948, y1: 478 },
     ];
     const leads: Array<Array<[number, number]>> = [

@@ -11,6 +11,7 @@ Ish tugagach, har bir bandni tekshir va natijani yoz: OK / tegishli emas / teksh
 - [ ] X5. Manba kuchlanishi displeyda ko'rinsin, qutblar "+" va "−" deb yozilsin ("IN/OUT" emas).
 - [ ] X6. Yozuvlar va asosiy element katta bo'lsin, telefonda ham o'qilsin.
 - [ ] X7. Elementlar markazda tursin, katta bo'sh joy qolmasin.
+- [ ] X8. Komponent korpusi real shakliga mos bo'lsin (TO-126 = yassi plastik to'rtburchak + vint teshigi, dumaloq metall can emas).
 
 ## Simlar
 - [ ] S1. Sim bitta silliq, yengil osilgan egri bo'lsin, U shaklidagi ilmoq bo'lmasin.
@@ -100,10 +101,11 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X1 | OK | E/C/B yorliqlari socket'larning o'ng tomonida (x=769), can (x847+) dan ≥78 px |
 | X2 | OK | 'Manba U'/'Reostat R' yozuvlari alohida, ustma-ushmaydi |
 | X3 | OK | Manba→reostat→IN va manba−→OUT StandLug straplar; E/C/B soketlariga fan lead'lar |
-| X4 | OK | TO-126 dumaloq korpus; pinlar can ostidan E,C,B chapdan o'ngga chiqadi (datasheet 1=E,2=C,3=B), socket qatori E,C,B yuqoridan pastga — fan simchalar kesishmaydi |
+| X4 | OK | TO-126 yassi plastik korpus (to'q kulrang to'rtburchak, tepada vint teshigi, old tomonda BD137/BD138 yozuvi); pinlar pastdan E,C,B chapdan o'ngga (datasheet 1=E,2=C,3=B), socket qatori E,C,B yuqoridan pastga — fan simchalar kesishmaydi. X8: avval dumaloq can chizilgan edi — tuzatildi |
 | X5 | OK | Terminallar '+','−','E','C','B'; '+' pastda (B yonida to'g'ri sim uchun), '−' yuqorida; DcSource LCD'da U (max 2 V) |
 | X6 | OK | bench shriftlari; korpusda model yozuvi + NPN/PNP + pin harflari E/C/B |
 | X7 | OK | Kontent y≈210–492, markaz ~351 (svg markazi 310) — pastga og'gan, lekin 5 terminal uchun kerak |
+| X8 | OK (tuzatildi) | Korpus TO-126/SOT32 ga mos: yassi to'rtburchak plastik, tepada vint teshigi, old tomonda yozuv, pastda E/C/B yassi oyoqlar — avval dumaloq can chizilgan edi |
 | S1–S4 | OK | cablePath; e2e sim-tozaligi o'tdi |
 | S5 | OK | Lead'lar socket o'ng tomoniga; B/E/C simlari chapdan keladi — kesishmaydi; fan lead polylines + can/fan rect'lar wirePath'da, e2e lead-check |
 | Q1 | OK | open/short'da U,I,R='—'; block/reverse qiymatlari saqlanadi |

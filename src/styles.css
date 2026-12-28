@@ -194,6 +194,7 @@ body {
 .art-plate { fill: #c9d2da; stroke: #8b97a3; stroke-width: 1.4; }
 .art-ir-badge { fill: #4a148c; }
 .art-ir-text { font-size: 13px; font-weight: 800; fill: #fff; }
+.art-marking { font-size: 13px; font-weight: 700; fill: #dfe5ea; }
 
 .stand-svg-bench .terminal-label {
   font-size: 16px;
