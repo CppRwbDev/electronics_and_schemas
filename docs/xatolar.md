@@ -161,3 +161,26 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q7 | OK | 'lc.modelNote' saqlandi — L(t) tajribaga moslangan deb belgilangan |
 | Q8 | OK | Asosiy LineChart model egri chizig'i (o'lchov nuqtalari yo'q); scope ham model trace — nuqta+chiziq ko'rsatadi, PDF o'lchov seriyasi emas |
 | T1–T4 | OK | model.ts/engines/chegaralar tegilmadi; davr model vaqti bo'yicha (trace.t/shown) — simulyatsiya tezligi model vaqtini masshtablaydi |
+
+### bjt-characteristics (commit: dizayn, MP42 stend + UE/UK)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar alohida elementlarda |
+| X2 | OK | Manba caption'lari (Ube/Ib/Uce/Uek) ichida, LCD alohida; ustma-ushmaydi |
+| X3 | OK | Manba va ampermetr postlari metall nuqtalar; ichki sxema — tashqi sim yo'q |
+| X4 | OK | Barcha elementlar zanjirda: 2 manba + 2 ampermetr + 2 voltmetr + MP42 |
+| X5 | OK | Manbalarda LCD'da berilayotgan kattalik (mV/µA/V); '+'/'−' belgilari bor |
+| X6 | OK | variant="bench" — shriftlar 16/17/14 px |
+| X7 | OK | Kontent y≈115–608, markaz ~361 (svg markazi 310) — pastga og'gan, lekin shinalar/LCD'lar uchun pastki koridor zarur |
+| X8 | OK | MP42 = metallosteklyanny korpus: metall taglik (to'q kulrang) + shisha qopqoq (och ko'k, highlight), yonida MP42/p-n-p yozuvi; pinlar pastdan E,B,C chapdan o'ngga (tagidan qaraganda — sovet radio справочникlar manbasi, datasheet emas: qisman shartli) |
+| S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bitta hop (B simi E ustidan) sxema konvensiyasi |
+| Q1 | OK | Hisobot sxemasida (view yo'q) barcha o'qishlar '—', strelkalar 0 |
+| Q2 | OK | addNoise o'zgarishsiz; stend qiymatlari live.* dan to'g'ridan-to'g'ri |
+| Q3 | OK | Ampermetrlar µA/mA da, voltmetrlar mV/V da — birliklar aniq |
+| Q4 | OK | Ogohlantirishlar side panelda saqlandi; overcurrent'da stendda ham qizil '!' badge (bjtc-overcurrent) |
+| Q5 | OK | Jadvallar o'zgarmadi |
+| Q6 | OK | live.ic>50 mA da bjtc-overcurrent badge |
+| Q7 | tegishli emas | Grafik o'lchov nuqtalari emas — model seriyalari |
+| Q8 | OK | LineChart model seriyasi grafigi (o'lchov nuqtalari chizig'i yo'q) |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; UE: E→pastki shina, UK: C→yuqori shina — topologiya farqi vizual |

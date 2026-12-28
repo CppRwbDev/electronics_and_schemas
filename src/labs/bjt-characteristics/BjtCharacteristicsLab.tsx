@@ -55,29 +55,191 @@ function normalizeMode(raw: string | undefined): Mode {
   return 'ceInput';
 }
 
-function Schematic({ t, cc }: { t: (k: string) => string; cc: boolean }) {
+const STAND_WIRE = '#33415c';
+const STAND_RAIL = '#64748b';
+const STAND_POST = '#9aa6b2';
+
+function standWire(d: string) {
+  return <path d={d} fill="none" stroke={STAND_WIRE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />;
+}
+
+function SourceBox({ x, y, caption, readout }: { x: number; y: number; caption: string; readout: string }) {
   return (
-    <>
-      <rect x="120" y="200" width="140" height="100" rx="10" className="component-body" />
-      <text x="190" y="245" textAnchor="middle" className="component-label">ES-4</text>
-      <text x="190" y="272" textAnchor="middle" className="component-value">{t('bjtc.standName')}</text>
-      <circle cx="640" cy="300" r="80" className="component-body" />
-      <text x="640" y="290" textAnchor="middle" className="component-label">VT</text>
-      <text x="640" y="312" textAnchor="middle" className="component-value">MP42</text>
-      <line x1="640" y1="220" x2="640" y2="380" stroke="#33415c" strokeWidth="2" />
-      <line x1="560" y1="300" x2="720" y2="300" stroke="#33415c" strokeWidth="2" />
-      <text x="745" y="215" textAnchor="middle" className="component-label">B</text>
-      <text x="745" y="305" textAnchor="middle" className="component-label">E</text>
-      <text x="745" y="395" textAnchor="middle" className="component-label">C</text>
-      <line x1="720" y1="300" x2="820" y2="300" stroke="#33415c" strokeWidth="2" />
-      <line x1="820" y1="300" x2="820" y2="170" stroke="#33415c" strokeWidth="2" />
-      <text x="850" y="160" className="component-value">Ek</text>
-      <line x1="640" y1="380" x2="640" y2="470" stroke="#33415c" strokeWidth="2" />
-      <line x1="560" y1="300" x2="560" y2="470" stroke="#33415c" strokeWidth="2" />
-      <line x1="560" y1="470" x2="820" y2="470" stroke="#33415c" strokeWidth="2" />
-      <line x1="820" y1="470" x2="820" y2="300" stroke="#33415c" strokeWidth="2" />
-      <text x="420" y="540" textAnchor="middle" className="component-value">{t(cc ? 'bjtc.caption.cc' : 'bjtc.caption')}</text>
-    </>
+    <g className="art-source" pointerEvents="none">
+      <rect x={x} y={y} width={120} height={96} rx={10} className="art-case" />
+      <rect x={x + 8} y={y + 8} width={104} height={80} rx={6} className="art-case-inset" />
+      <text x={x + 60} y={y + 24} textAnchor="middle" className="component-label">{caption}</text>
+      <text x={x + 20} y={y + 50} className="component-label">+</text>
+      <text x={x + 20} y={y + 88} className="component-label">−</text>
+      <rect x={x + 30} y={y + 34} width={80} height={40} rx={5} className="art-lcd" />
+      <text x={x + 70} y={y + 60} textAnchor="middle" className="art-lcd-text">{readout}</text>
+      <circle cx={x + 60} cy={y} r={5} fill={STAND_POST} stroke="#4a545e" strokeWidth={1.4} />
+      <circle cx={x + 60} cy={y + 96} r={5} fill={STAND_POST} stroke="#4a545e" strokeWidth={1.4} />
+    </g>
+  );
+}
+
+function PanelMeter({
+  x, y, caption, unit, value, max, readout, testid,
+}: {
+  x: number; y: number; caption: string; unit: string;
+  value: number; max: number; readout: string; testid?: string;
+}) {
+  const t = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
+  const angle = -60 + t * 120;
+  const cx = x + 60;
+  const cy = y + 60;
+  const pos = (deg: number, r: number) => ({
+    x: cx + Math.sin((deg * Math.PI) / 180) * r,
+    y: cy - Math.cos((deg * Math.PI) / 180) * r,
+  });
+  return (
+    <g className="art-meter" pointerEvents="none">
+      <rect x={x} y={y} width={120} height={116} rx={10} className="art-case" />
+      <rect x={x + 8} y={y + 8} width={104} height={100} rx={6} className="art-case-inset" />
+      <text x={cx} y={y + 24} textAnchor="middle" className="component-label">{caption}</text>
+      <circle cx={cx} cy={cy} r={22} className="art-dial" />
+      {[-60, -30, 0, 30, 60].map((deg) => {
+        const p1 = pos(deg, 15);
+        const p2 = pos(deg, 21);
+        return <line key={deg} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} className="art-tick" />;
+      })}
+      <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: `${cx}px ${cy}px` }} className="meter-needle">
+        <polygon points={`${cx - 2.5},${cy + 7} ${cx + 2.5},${cy + 7} ${cx},${cy - 18}`} fill="#b71c1c" />
+        <circle cx={cx} cy={cy} r={3.2} fill="#3e342c" />
+      </g>
+      <text x={cx} y={y + 96} textAnchor="middle" className="component-value">{unit}</text>
+      <text x={cx} y={y + 110} textAnchor="middle" className="component-value" data-testid={testid}>{readout}</text>
+      <circle cx={x} cy={y + 58} r={5} fill={STAND_POST} stroke="#4a545e" strokeWidth={1.4} />
+      <circle cx={x + 120} cy={y + 58} r={5} fill={STAND_POST} stroke="#4a545e" strokeWidth={1.4} />
+    </g>
+  );
+}
+
+function LcdBox({ x, y, label, value }: { x: number; y: number; label: string; value: string }) {
+  return (
+    <g pointerEvents="none">
+      <rect x={x} y={y} width={180} height={52} rx={6} className="art-lcd" />
+      <text x={x + 90} y={y + 18} textAnchor="middle" className="component-value">{label}</text>
+      <text x={x + 90} y={y + 42} textAnchor="middle" className="art-lcd-text">{value}</text>
+    </g>
+  );
+}
+
+interface StandView {
+  inCaption: string;
+  inSet: string;
+  outCaption: string;
+  outSet: string;
+  inLabel: string;
+  inValue: string;
+  outLabel: string;
+  outValue: string;
+  ibUa: number;
+  ibText: string;
+  ioMa: number;
+  ioText: string;
+  ioCaption: string;
+  overcurrent: boolean;
+}
+
+function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; view?: StandView }) {
+  const dash = '—';
+  const railOp = cc ? 1 : 0.22;
+  const busOp = cc ? 0.22 : 1;
+  const node = (x: number, y: number) => <circle key={`${x}-${y}`} cx={x} cy={y} r={3} fill={STAND_WIRE} />;
+  return (
+    <g data-testid="bjtc-schematic">
+      {/* common rails: top = collector (UK), bottom = emitter/common (UE) */}
+      <g opacity={railOp}>
+        <line x1="40" y1="115" x2="965" y2="115" stroke={STAND_RAIL} strokeWidth="3" />
+        <text x="55" y="111" className="component-value">+</text>
+        <text x="950" y="111" className="component-value">+</text>
+      </g>
+      <g opacity={busOp}>
+        <line x1="60" y1="535" x2="940" y2="535" stroke={STAND_RAIL} strokeWidth="3" />
+        {[70, 930].map((gx) => (
+          <g key={gx} stroke={STAND_RAIL} strokeWidth="2" fill="none">
+            <line x1={gx - 12} y1="538" x2={gx + 12} y2="538" />
+            <line x1={gx - 8} y1="543" x2={gx + 8} y2="543" />
+            <line x1={gx - 4} y1="548" x2={gx + 4} y2="548" />
+          </g>
+        ))}
+      </g>
+
+      {/* wiring: UE -> emitter to bottom rail; UK -> collector to top rail */}
+      {cc ? (
+        <g>
+          {standWire('M650 412 V115')}
+          {standWire('M590 412 V475 H830 V338 H790')}
+          {standWire('M620 412 V445 H602 Q590 431 578 445 H360 V338 H330')}
+          {standWire('M110 320 V295 H195 V338 H210')}
+          {standWire('M110 416 V432 H40 V115')}
+          {standWire('M890 320 V295 H812 V338')}
+          {standWire('M890 416 V432 H965 V115')}
+          {node(812, 338)}
+          {node(650, 115)}
+          {node(40, 115)}
+          {node(965, 115)}
+        </g>
+      ) : (
+        <g>
+          {standWire('M590 412 V535')}
+          {standWire('M620 412 V430 H602 Q590 416 578 430 H360 V338 H330')}
+          {standWire('M650 412 V470 H830 V338 H790')}
+          {standWire('M110 320 V295 H195 V338 H210')}
+          {standWire('M110 416 V535')}
+          {standWire('M890 320 V295 H812 V338')}
+          {standWire('M890 416 V535')}
+          {node(812, 338)}
+          {node(590, 535)}
+          {node(110, 535)}
+          {node(890, 535)}
+        </g>
+      )}
+
+      {/* instruments */}
+      <SourceBox x={50} y={320} caption={view?.inCaption ?? dash} readout={view?.inSet ?? dash} />
+      <SourceBox x={830} y={320} caption={view?.outCaption ?? dash} readout={view?.outSet ?? dash} />
+      <PanelMeter
+        x={210} y={280} caption="I_B" unit="µA"
+        value={view?.ibUa ?? 0} max={500}
+        readout={view?.ibText ?? dash} testid="bjtc-meter-ib"
+      />
+      <PanelMeter
+        x={670} y={280} caption={view?.ioCaption ?? 'I_C'} unit="mA"
+        value={view?.ioMa ?? 0} max={60}
+        readout={view?.ioText ?? dash} testid="bjtc-meter-io"
+      />
+      {view?.overcurrent ? (
+        <g data-testid="bjtc-overcurrent">
+          <circle cx="802" cy="268" r="11" fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+          <text x="802" y="273" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">!</text>
+        </g>
+      ) : null}
+      <LcdBox x={160} y={556} label={view?.inLabel ?? 'U_BE'} value={view?.inValue ?? dash} />
+      <LcdBox x={620} y={556} label={view?.outLabel ?? 'U_CE'} value={view?.outValue ?? dash} />
+
+      {/* MP42 metallosteklyanny can: metal base + glass top, leads E-B-C (bottom view) */}
+      <g data-testid="bjtc-can">
+        <rect x="580" y="250" width="80" height="100" rx="10" fill="#a8b2bd" stroke="#5b6670" strokeWidth="1.6" />
+        <ellipse cx="620" cy="253" rx="40" ry="9" fill="#c6cfd8" stroke="#5b6670" strokeWidth="1.4" />
+        <ellipse cx="620" cy="249" rx="37" ry="13" fill="#d7ecf5" fillOpacity="0.85" stroke="#7fa8c9" strokeWidth="1.4" />
+        <ellipse cx="607" cy="244" rx="11" ry="4" fill="#ffffff" fillOpacity="0.55" />
+        <text x="620" y="318" textAnchor="middle" className="component-label">MP42</text>
+        <text x="620" y="340" textAnchor="middle" className="component-value">p-n-p</text>
+        {([590, 620, 650] as const).map((lx) => (
+          <path key={lx} d={`M${lx} 350 V406`} stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        ))}
+      </g>
+      <text x="603" y="402" textAnchor="middle" className="component-label">E</text>
+      <text x="633" y="402" textAnchor="middle" className="component-label">B</text>
+      <text x="663" y="402" textAnchor="middle" className="component-label">C</text>
+
+      <text x="500" y="140" textAnchor="middle" className="component-value">
+        {t(cc ? 'bjtc.caption.cc' : 'bjtc.caption')}
+      </text>
+    </g>
   );
 }
 
@@ -145,6 +307,32 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
   };
 
   const isCc = mode === 'ccInput' || mode === 'ccOutput';
+  const isInputMode = mode === 'ceInput' || mode === 'ccInput';
+  const ubkLive = live.uce - live.ube; // |U_BC| in CC modes
+  const fmtStandV = (v: number) => (v < 1 ? `${(v * 1000).toFixed(0)} mV` : `${v.toFixed(2)} V`);
+  const outA = isCc ? ieLive : live.ic;
+  const standView: StandView = {
+    inCaption: isInputMode ? (isCc ? t('bjtc.ubk') : t('bjtc.ube')) : 'Ib',
+    inSet: mode === 'ceInput' ? `${inputUbeMv} mV`
+      : mode === 'ceOutput' ? `${outputIbUa} µA`
+      : mode === 'ccInput' ? `${ccInUbkMv} mV`
+      : `${ccOutIbUa} µA`,
+    outCaption: isCc ? t('bjtc.outputUek') : t('bjtc.outputUce'),
+    outSet: mode === 'ceInput' ? `${inputUce} V`
+      : mode === 'ceOutput' ? `${outputUce} V`
+      : mode === 'ccInput' ? `${ccInUek} V`
+      : `${ccOutUek} V`,
+    inLabel: isCc ? 'U_BK' : 'U_BE',
+    inValue: isCc ? fmtStandV(Math.max(0, ubkLive)) : fmtStandV(live.ube),
+    outLabel: isCc ? 'U_EK' : 'U_CE',
+    outValue: fmtStandV(live.uce),
+    ibUa: live.ib * 1e6,
+    ibText: formatAmpere(live.ib),
+    ioMa: outA * 1e3,
+    ioText: formatAmpere(outA),
+    ioCaption: isCc ? 'I_E' : 'I_C',
+    overcurrent: live.ic > 0.05,
+  };
   const chartSeries = mode === 'ceInput' ? inputSeries(inputMeasurements)
     : mode === 'ceOutput' ? outputSeries(outputMeasurements)
       : mode === 'ccInput' ? ccInputSeries(ccInputMeasurements)
@@ -270,8 +458,8 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
         <section className="panel">
           <h2>{t('bjtc.stand')}</h2>
           <div className="stand-frame">
-            <TerminalStand terminals={[]} wires={[]} onTerminalClick={() => undefined}>
-              <Schematic t={t} cc={isCc} />
+            <TerminalStand variant="bench" terminals={[]} wires={[]} onTerminalClick={() => undefined}>
+              <Schematic t={t} cc={isCc} view={standView} />
             </TerminalStand>
           </div>
         </section>

@@ -64,3 +64,35 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   await expect(page.getByText('UK chiqish xarakteristikasi')).toBeVisible();
   await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
 });
+
+test('bjt-characteristics stand: MP42 can, live instruments, UE/UK wiring', async ({ page }) => {
+  await page.goto('/#/lab/bjt-characteristics');
+  const stand = page.getByTestId('bjtc-schematic');
+  await expect(stand.getByText('MP42')).toBeVisible();
+  await expect(stand.getByText('p-n-p')).toBeVisible();
+  for (const pin of ['E', 'B', 'C']) {
+    await expect(stand.getByText(pin, { exact: true })).toBeVisible();
+  }
+
+  // CE input mode: U_BE LCD in mV, Ib meter live
+  await expect(stand.getByText('U_BE')).toBeVisible();
+  await expect(stand.getByText('U_CE')).toBeVisible();
+  await expect(stand.getByTestId('bjtc-meter-ib')).not.toHaveText('—');
+  await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(1); // emitter -> bottom rail
+
+  // CC input mode: collector -> top rail, U_BK/U_EK readouts
+  await page.getByLabel('Rejim').selectOption('ccInput');
+  await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(0);
+  await expect(stand.locator('path[d="M650 412 V115"]')).toHaveCount(1); // collector -> top rail
+  await expect(stand.getByText('U_BK')).toBeVisible();
+  await expect(stand.getByText('U_EK')).toBeVisible();
+  const lcdTexts = stand.locator('.art-lcd-text');
+  await expect(lcdTexts.nth(2)).toContainText('V'); // Ubk ~3.68 V
+  await page.getByLabel('UbkmV').fill('3620');
+  await expect(lcdTexts.nth(2)).toContainText('3.62');
+
+  // CC output mode: Ie meter caption
+  await page.getByLabel('Rejim').selectOption('ccOutput');
+  await expect(stand.getByText('I_E', { exact: true })).toBeVisible();
+  await expect(stand.getByTestId('bjtc-meter-io')).not.toHaveText('—');
+});
