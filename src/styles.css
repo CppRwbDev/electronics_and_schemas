@@ -189,6 +189,9 @@ body {
 .art-lcd { fill: #d9ecd4; stroke: #7ba889; stroke-width: 1.4; }
 .art-lcd-text { font-size: 14px; font-weight: 700; fill: #1e4630; }
 .art-scale-label { font-size: 13px; font-weight: 800; fill: #26313c; }
+.art-plate { fill: #c9d2da; stroke: #8b97a3; stroke-width: 1.4; }
+.art-ir-badge { fill: #4a148c; }
+.art-ir-text { font-size: 13px; font-weight: 800; fill: #fff; }
 
 .stand-svg-bench .terminal-label {
   font-size: 16px;

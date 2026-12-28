@@ -101,8 +101,8 @@ export function cablePath(
 
   const violations = (c: StandPoint) => {
     let bad = 0;
-    for (let i = 0; i <= 40; i += 1) {
-      const p = quadPoint(a, c, b, i / 40);
+    for (let i = 0; i <= 160; i += 1) {
+      const p = quadPoint(a, c, b, i / 160);
       if (p.y > limit) bad += 1;
       for (const o of obstacles) {
         if (Math.hypot(p.x - o.x, p.y - o.y) < o.r) {
@@ -402,7 +402,7 @@ export function LedLamp({
   const lit = glow > 0.02;
   return (
     <g className="art-led" pointerEvents="none">
-      {lit ? <circle cx={cx} cy={cy} r={16 + glow * 14} fill={color} opacity={0.18 + glow * 0.45} /> : null}
+      {lit ? <circle cx={cx} cy={cy} r={16 + glow * 14} fill={color} opacity={0.18 + glow * 0.45} data-testid="led-glow" /> : null}
       <circle cx={cx} cy={cy - 6} r={11} fill={lit ? color : '#2c333c'} opacity={lit ? 0.45 + glow * 0.55 : 1} />
       <path d={`M ${cx - 8} ${cy + 4} L ${cx} ${cy - 8} L ${cx + 8} ${cy + 4} Z`} fill={lit ? color : '#445'} />
       <line x1={cx - 10} y1={cy + 16} x2={cx - 4} y2={cy + 6} className="art-lead" />

@@ -109,30 +109,40 @@ test('cables stay smooth and clear of other terminals and ruler labels', async (
   const violations = await page.evaluate(() => {
     const svg = document.querySelector('svg.stand-svg-bench');
     if (!svg) return ['stand svg missing'];
-    const terms = [...svg.querySelectorAll<SVGCircleElement>('[data-testid^="term-"]')].map((el) => ({
-      id: el.dataset.testid!.slice(5),
-      x: parseFloat(el.getAttribute('cx')!),
-      y: parseFloat(el.getAttribute('cy')!),
-    }));
-    const wc = terms.find((t) => t.id === 'WC');
-    if (!wc) return ['WC terminal missing'];
+    const terms = [...svg.querySelectorAll('g.socket')].map((g) => {
+      const c = g.querySelector<SVGCircleElement>('[data-testid^="term-"]');
+      const txt = g.querySelector('text.terminal-label');
+      return {
+        id: c!.dataset.testid!.slice(5),
+        x: parseFloat(c!.getAttribute('cx')!),
+        y: parseFloat(c!.getAttribute('cy')!),
+        label: txt?.textContent ?? '',
+      };
+    });
     const rects = [];
     for (let i = 0; i <= 10; i += 1) {
       const tx = 260 + i * 48;
       rects.push({ x0: tx - 17, y0: 512, x1: tx + 17, y1: 542 });
     }
     rects.push({ x0: 440, y0: 530, x1: 560, y1: 564 });
-    rects.push({ x0: wc.x - 32, y0: 438, x1: wc.x + 32, y1: 468 });
 
     const bad: string[] = [];
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
       const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
       const [x1, y1, , , x2, y2] = nums;
+      const wireTag = `(${x1},${y1})->(${x2},${y2})`;
       const endIds = new Set(
         terms
           .filter((t) => (Math.abs(t.x - x1) < 0.6 && Math.abs(t.y - y1) < 0.6) || (Math.abs(t.x - x2) < 0.6 && Math.abs(t.y - y2) < 0.6))
           .map((t) => t.id),
       );
+      const ownRects = terms
+        .filter((t) => !endIds.has(t.id))
+        .map((t) => {
+          const half = t.label.length * 4.5 + 5;
+          return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+        });
+      const allRects = [...rects, ...ownRects];
       const maxY = Math.max(y1, y2) + 20;
       const length = path.getTotalLength();
       for (let s = 0; s <= length; s += 3) {
@@ -147,9 +157,9 @@ test('cables stay smooth and clear of other terminals and ruler labels', async (
             break;
           }
         }
-        for (const r of rects) {
+        for (const r of allRects) {
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
-            bad.push('cable over ruler label');
+            bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
           }
         }

@@ -5,22 +5,23 @@ import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { LineChart } from '../../core/components/LineChart';
-import { TerminalStand } from '../../core/components/TerminalStand';
+import { TerminalStand, type StandTerminal } from '../../core/components/TerminalStand';
+import { AxialResistor, DcSource, LedLamp, StandLug, cablePath, type CableObstacle, type CableRect } from '../../core/components/standArt';
 import { ReportView, useReportFields } from '../../core/components/ReportView';
-import { formatAmpere, formatVolt } from '../../core/format';
+import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import { analyzeDutSocket } from '../../engines/circuit/dutSocket';
-import { LED_MODELS, LED_SERIES_RESISTANCE_OHM, ledCurrentAtVoltage, ledOperatingPoint } from './model';
+import { LED_MAX_CURRENT_A, LED_MODELS, LED_SERIES_RESISTANCE_OHM, ledCurrentAtVoltage, ledOperatingPoint } from './model';
 
 interface Measurement { u: number; i: number; r: number; led: string }
 interface Saved { wires: Wire[]; ledId: string; sourceVoltage: number; history?: Measurement[] }
 
-const TERMINALS = [
-  { id: 'IN', label: 'IN', x: 520, y: 300 },
-  { id: 'OUT', label: 'OUT', x: 520, y: 430 },
-  { id: 'A', label: 'A', x: 700, y: 300 },
-  { id: 'K', label: 'K', x: 700, y: 430 },
+const TERMINALS: StandTerminal[] = [
+  { id: 'IN', label: 'IN', x: 545, y: 370 },
+  { id: 'OUT', label: 'OUT', x: 545, y: 445 },
+  { id: 'A', label: 'A', x: 770, y: 355 },
+  { id: 'K', label: 'K', x: 770, y: 495 },
 ];
 
 function Schematic({ ledColor, t }: { ledColor: string; t: (k: string) => string }) {
@@ -91,6 +92,22 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
   }, [led]);
   const measuredPoints = history.filter((m) => m.led === led.id).map((m) => ({ x: m.u, y: m.i * 1000 }));
 
+  const wirePath = (a: StandTerminal, b: StandTerminal) => {
+    const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
+    const obstacles: CableObstacle[] = own.map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const rects: CableRect[] = [
+      ...own.map((t) => {
+        const half = t.label.length * 4.5 + 5;
+        return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+      }),
+      { x0: 742, y0: 290, x1: 798, y1: 322 },
+      { x0: 810, y0: 290, x1: 856, y1: 322 },
+      { x0: 425, y0: 503, x1: 575, y1: 542 },
+      { x0: 715, y0: 375, x1: 825, y1: 465 },
+    ];
+    return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
+  };
+
   const resultRows = [
     { name: t('led.voltage'), value: formatVolt(uDisplay), unit: '' },
     { name: t('led.current'), value: formatAmpere(iDisplay), unit: '' },
@@ -136,16 +153,44 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('led.stand')}</h2>
-          <div className="stand-frame">
+          <div className="stand-frame stand-bench">
             <TerminalStand
+              variant="bench"
               terminals={TERMINALS}
               wires={wires}
               selectedTerminal={selectedTerminal}
               onTerminalClick={onTerminal}
               onWireClick={(id) => setWires((prev) => prev.filter((w) => w.id !== id))}
               onSvgClick={() => setSelectedTerminal(null)}
+              wirePath={wirePath}
             >
-              <Schematic ledColor={led.color} t={t} />
+              <DcSource x={380} y={330} volts={sourceVoltage} maxVolts={12} caption={t('led.sourceVoltage')} />
+              <g pointerEvents="none">
+                <StandLug x1={500} y1={370} x2={535} y2={370} />
+                <StandLug x1={500} y1={445} x2={535} y2={445} />
+              </g>
+              <g className="art-led-panel" pointerEvents="none">
+                <rect x={660} y={270} width={220} height={280} rx={14} className="art-case" />
+                <rect x={668} y={278} width={204} height={264} rx={10} className="art-case-inset" />
+                <text x={770} y={310} textAnchor="middle" className="component-label">LED</text>
+                {led.id === 'ir' ? (
+                  <g>
+                    <rect x={812} y={292} width={46} height={26} rx={6} className="art-ir-badge" />
+                    <text x={835} y={311} textAnchor="middle" className="art-ir-text">IR</text>
+                  </g>
+                ) : null}
+                <LedLamp
+                  cx={770}
+                  cy={430}
+                  color={led.color}
+                  currentA={led.id === 'ir' ? 0 : op.current}
+                  maxA={LED_MAX_CURRENT_A}
+                />
+                <StandLug x1={770} y1={404} x2={770} y2={357} />
+                <StandLug x1={770} y1={446} x2={770} y2={493} />
+              </g>
+              <rect x={385} y={512} width={230} height={82} rx={10} className="art-plate" />
+              <AxialResistor x={500} y={552} width={170} ohms={LED_SERIES_RESISTANCE_OHM} caption={t('led.seriesR')} value={formatOhm(LED_SERIES_RESISTANCE_OHM)} />
             </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>

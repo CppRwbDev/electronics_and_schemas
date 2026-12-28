@@ -47,6 +47,82 @@ test('LED: forward wiring, measurement, reverse wiring and report', async ({ pag
   await expect(results.getByRole('row', { name: /Tok I/ })).toContainText('nA');
 });
 
+test('LED stand: glow follows current, IR stays dark, cables clear terminals', async ({ page }) => {
+  await page.goto('/#/lab/led');
+  await page.getByLabel('Manba U').fill('3');
+
+  await expect(page.getByTestId('led-glow')).toHaveCount(0);
+
+  await connect(page, 'A', 'IN');
+  await connect(page, 'K', 'OUT');
+  await expect(page.getByTestId('led-glow')).toBeVisible();
+
+  await page.locator('aside select').selectOption('ir');
+  await expect(page.getByTestId('led-glow')).toHaveCount(0);
+  await expect(page.locator('svg.stand-svg-bench').getByText('IR', { exact: true })).toBeVisible();
+
+  const violations = await page.evaluate(() => {
+    const svg = document.querySelector('svg.stand-svg-bench');
+    if (!svg) return ['stand svg missing'];
+    const terms = [...svg.querySelectorAll('g.socket')].map((g) => {
+      const c = g.querySelector<SVGCircleElement>('[data-testid^="term-"]');
+      const txt = g.querySelector('text.terminal-label');
+      return {
+        id: c!.dataset.testid!.slice(5),
+        x: parseFloat(c!.getAttribute('cx')!),
+        y: parseFloat(c!.getAttribute('cy')!),
+        label: txt?.textContent ?? '',
+      };
+    });
+    const rects = [
+      { x0: 742, y0: 290, x1: 798, y1: 322 },
+      { x0: 810, y0: 290, x1: 856, y1: 322 },
+      { x0: 425, y0: 503, x1: 575, y1: 542 },
+      { x0: 715, y0: 375, x1: 825, y1: 465 },
+    ];
+    const bad: string[] = [];
+    for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
+      const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
+      const [x1, y1, , , x2, y2] = nums;
+      const endIds = new Set(
+        terms
+          .filter((t) => (Math.abs(t.x - x1) < 0.6 && Math.abs(t.y - y1) < 0.6) || (Math.abs(t.x - x2) < 0.6 && Math.abs(t.y - y2) < 0.6))
+          .map((t) => t.id),
+      );
+      const ownRects = terms
+        .filter((t) => !endIds.has(t.id))
+        .map((t) => {
+          const half = t.label.length * 4.5 + 5;
+          return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+        });
+      const allRects = [...rects, ...ownRects];
+      const maxY = Math.max(y1, y2) + 20;
+      const length = path.getTotalLength();
+      for (let s = 0; s <= length; s += 3) {
+        const pt = path.getPointAtLength(s);
+        if (pt.y > maxY) {
+          bad.push('cable dips below terminal');
+          break;
+        }
+        for (const t of terms) {
+          if (!endIds.has(t.id) && Math.hypot(pt.x - t.x, pt.y - t.y) < 17) {
+            bad.push(`cable near terminal ${t.id}`);
+            break;
+          }
+        }
+        for (const r of allRects) {
+          if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
+            bad.push('cable over label');
+            break;
+          }
+        }
+      }
+    }
+    return bad.slice(0, 10);
+  });
+  expect(violations).toEqual([]);
+});
+
 test('pn-diode: forward/reverse measurement, R=U/I, K and report', async ({ page }) => {
   await page.goto('/#/lab/pn-diode');
   await page.getByLabel('Manba |U|').fill('5');

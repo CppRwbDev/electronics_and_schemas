@@ -244,10 +244,13 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
   RULER_LABEL_RECTS.push({ x0: 440, y0: 530, x1: 560, y1: 564 });
 
   const wirePath = (a: StandTerminal, b: StandTerminal) => {
-    const obstacles: CableObstacle[] = standTerminals
-      .filter((t) => t.id !== a.id && t.id !== b.id)
-      .map((t) => ({ x: t.x, y: t.y, r: 22 }));
-    const rects: CableRect[] = [...RULER_LABEL_RECTS, { x0: contactX - 32, y0: 438, x1: contactX + 32, y1: 468 }];
+    const own = standTerminals.filter((t) => t.id !== a.id && t.id !== b.id);
+    const obstacles: CableObstacle[] = own.map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const labelRects: CableRect[] = own.map((t) => {
+      const half = t.label.length * 4.5 + 5;
+      return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+    });
+    const rects: CableRect[] = [...RULER_LABEL_RECTS, ...labelRects];
     return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
   };
 
@@ -369,7 +372,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
               >
                 <rect x={contactX - 20} y={WIRE_GEOMETRY.y - 36} width={40} height={52} fill="transparent" />
                 <path d={`M ${contactX - 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 14} ${WIRE_GEOMETRY.y - 6} L ${contactX + 5} ${WIRE_GEOMETRY.y + 8} L ${contactX - 5} ${WIRE_GEOMETRY.y + 8} Z`} fill="#c5ced6" stroke="#2c343c" strokeWidth="1.2" />
-                <text x={contactX} y={WIRE_GEOMETRY.y - 42} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
+                <text x={contactX} y={WIRE_GEOMETRY.y + 76} textAnchor="middle" className="terminal-label">{contactCm.toFixed(0)} cm</text>
               </g>
             </TerminalStand>
           </div>
