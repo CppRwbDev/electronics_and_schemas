@@ -89,6 +89,7 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
     for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
       const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
       const [x1, y1, , , x2, y2] = nums;
+      const wireTag = `${x1.toFixed(0)},${y1.toFixed(0)}->${x2.toFixed(0)},${y2.toFixed(0)}`;
       const endIds = new Set(
         terms
           .filter((t) => (Math.abs(t.x - x1) < 0.6 && Math.abs(t.y - y1) < 0.6) || (Math.abs(t.x - x2) < 0.6 && Math.abs(t.y - y2) < 0.6))
@@ -111,13 +112,13 @@ test('LED stand: glow follows current, IR stays dark, cables clear terminals', a
         }
         for (const t of terms) {
           if (!endIds.has(t.id) && Math.hypot(pt.x - t.x, pt.y - t.y) < 17) {
-            bad.push(`cable near terminal ${t.id}`);
+            bad.push(`cable near terminal ${t.id} ${wireTag}`);
             break;
           }
         }
         for (const r of allRects) {
           if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
-            bad.push('cable over label');
+            bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
             break;
           }
         }
@@ -169,4 +170,84 @@ test('pn-diode: forward/reverse measurement, R=U/I, K and report', async ({ page
     .locator('.report-view section.panel', { has: page.getByRole('heading', { name: 'Teskari', exact: true }) })
     .locator('table');
   await expect(revTable).toContainText(Math.abs(rev.diodeVoltage).toFixed(3));
+});
+
+test('pn-diode stand: cables clear terminals, open circuit shows —, overcurrent badge', async ({ page }) => {
+  await page.goto('/#/lab/pn-diode');
+
+  const results = page.locator('section.panel', { hasText: 'Natijalar' });
+  await expect(results.getByRole('row', { name: /Diod U/ })).toContainText('—');
+  await expect(results.getByRole('row', { name: /Tok I/ })).toContainText('—');
+
+  await page.getByLabel('Manba |U|').fill('5');
+  await page.getByLabel('Reostat R').fill('1000');
+  await connect(page, 'A', 'IN');
+  await connect(page, 'K', 'OUT');
+
+  await page.getByLabel('Manba |U|').fill('20');
+  await page.getByLabel('Reostat R').fill('1');
+  await expect(page.getByTestId('pn-overcurrent')).toBeVisible();
+
+  const violations = await page.evaluate(() => {
+    const svg = document.querySelector('svg.stand-svg-bench');
+    if (!svg) return ['stand svg missing'];
+    const terms = [...svg.querySelectorAll('g.socket')].map((g) => {
+      const c = g.querySelector<SVGCircleElement>('[data-testid^="term-"]');
+      const txt = g.querySelector('text.terminal-label');
+      return {
+        id: c!.dataset.testid!.slice(5),
+        x: parseFloat(c!.getAttribute('cx')!),
+        y: parseFloat(c!.getAttribute('cy')!),
+        label: txt?.textContent ?? '',
+      };
+    });
+    const rects = [
+      { x0: 245, y0: 212, x1: 378, y1: 368 },
+      { x0: 384, y0: 212, x1: 556, y1: 326 },
+      { x0: 656, y0: 312, x1: 690, y1: 348 },
+      { x0: 696, y0: 296, x1: 736, y1: 384 },
+      { x0: 728, y0: 330, x1: 760, y1: 362 },
+    ];
+    const bad: string[] = [];
+    for (const path of svg.querySelectorAll<SVGPathElement>('path.wire-sheath')) {
+      const nums = (path.getAttribute('d') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [];
+      const [x1, y1, , , x2, y2] = nums;
+      const wireTag = `${x1.toFixed(0)},${y1.toFixed(0)}->${x2.toFixed(0)},${y2.toFixed(0)}`;
+      const endIds = new Set(
+        terms
+          .filter((t) => (Math.abs(t.x - x1) < 0.6 && Math.abs(t.y - y1) < 0.6) || (Math.abs(t.x - x2) < 0.6 && Math.abs(t.y - y2) < 0.6))
+          .map((t) => t.id),
+      );
+      const ownRects = terms
+        .filter((t) => !endIds.has(t.id))
+        .map((t) => {
+          const half = t.label.length * 4.5 + 5;
+          return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+        });
+      const allRects = [...rects, ...ownRects];
+      const maxY = Math.max(y1, y2) + 20;
+      const length = path.getTotalLength();
+      for (let s = 0; s <= length; s += 3) {
+        const pt = path.getPointAtLength(s);
+        if (pt.y > maxY) {
+          bad.push('cable dips below terminal');
+          break;
+        }
+        for (const t of terms) {
+          if (!endIds.has(t.id) && Math.hypot(pt.x - t.x, pt.y - t.y) < 17) {
+            bad.push(`cable near terminal ${t.id} ${wireTag}`);
+            break;
+          }
+        }
+        for (const r of allRects) {
+          if (pt.x > r.x0 && pt.x < r.x1 && pt.y > r.y0 && pt.y < r.y1) {
+            bad.push(`cable over label ${wireTag} @${pt.x.toFixed(0)},${pt.y.toFixed(0)} rect=${r.x0.toFixed(0)},${r.y0.toFixed(0)},${r.x1.toFixed(0)},${r.y1.toFixed(0)}`);
+            break;
+          }
+        }
+      }
+    }
+    return bad.slice(0, 10);
+  });
+  expect(violations).toEqual([]);
 });

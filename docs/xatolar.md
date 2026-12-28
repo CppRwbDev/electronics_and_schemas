@@ -34,3 +34,26 @@ Ish tugagach, har bir bandni tekshir va natijani yoz: OK / tegishli emas / teksh
 - [ ] T4. Rasm ko'rolmasang, ko'rinishni "tekshirildi" deb yozma. Klemma, matn va sim chegaralarini hisoblab tekshir, qolganini foydalanuvchiga qoldir.
 
 Yangi xato topilsa, shu faylga qo'sh.
+
+## Natijalar
+
+### pn-diode (commit: dizayn, stend bench uslubiga o'tkazildi)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | A/K yorliqlari diod artidan ≥20 px; sim-tozaligi e2e'da tekshirildi |
+| X2 | OK | 'Si'/'Ge' belgisi diod yonida, yorliq/strelka bilan ustma-ushmaydi |
+| X3 | OK | Manba→reostat→IN va manba→OUT zanjiri StandLug metall straplar bilan; diod oyoqchalari A/K soketlariga |
+| X4 | OK | Reostat (Rheostat, qiymat=reostatOhm) manba+ va IN oralig'ida; diod A/K orasida |
+| X5 | OK | Terminallar '+', '−', 'A', 'K'; DcSource LCD'da |U| ko'rinadi |
+| X6 | OK | bench shriftlari (16/17/14 px) |
+| X7 | OK | Kontent y≈212–420, markaz ~316 (svg markazi 310) |
+| S1–S4 | OK | cablePath, 160 nuqtali sampling; e2e sim-tozaligi o'tdi |
+| Q1 | OK | Ulanmagan/Qisqa holatda U,I,R='—'; strelka opacity 0.18 da so'nadi |
+| Q2 | OK | addNoise o'zgarishsiz; R=U/I model qiymatlaridan |
+| Q3 | OK | Dial yo'q; formatSI birliklari saqlandi |
+| Q4 | OK | open/short/overcurrent ogohlantirishlari zid emas |
+| Q5 | OK | Qator nomi 'pn.connection' (Ulanish/Подключение/Connection) |
+| Q6 | OK | op.overcurrent'da qizil '!' badge (pn-overcurrent) |
+| Q7 | tegishli emas | VAX Shockley modelidan, PDF nuqtalari emas |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rasm tekshiruvi foydalanuvchida |

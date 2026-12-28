@@ -5,7 +5,8 @@ import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
 import { LineChart } from '../../core/components/LineChart';
-import { TerminalStand } from '../../core/components/TerminalStand';
+import { TerminalStand, type StandTerminal } from '../../core/components/TerminalStand';
+import { DcSource, Rheostat, StandLug, cablePath, type CableObstacle, type CableRect } from '../../core/components/standArt';
 import { ReportView, useReportFields } from '../../core/components/ReportView';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
@@ -23,11 +24,11 @@ import {
 interface Measurement { dir: 'forward' | 'reverse'; u: number; i: number; r: number; model: string }
 interface Saved { wires: Wire[]; diodeId: string; sourceVoltage: number; reostatOhm: number; compareU: number; history?: Measurement[] }
 
-const TERMINALS = [
-  { id: 'IN', label: 'IN', x: 520, y: 300 },
-  { id: 'OUT', label: 'OUT', x: 520, y: 430 },
-  { id: 'A', label: 'A', x: 700, y: 300 },
-  { id: 'K', label: 'K', x: 700, y: 430 },
+const TERMINALS: StandTerminal[] = [
+  { id: 'IN', label: '+', x: 585, y: 265 },
+  { id: 'OUT', label: '−', x: 585, y: 340 },
+  { id: 'A', label: 'A', x: 780, y: 255 },
+  { id: 'K', label: 'K', x: 780, y: 415 },
 ];
 
 function Schematic({ t }: { t: (k: string) => string }) {
@@ -126,12 +127,30 @@ export default function PnDiodeLab({ storage, noise, t }: LabPageProps) {
   const fwdMeas = history.filter((m) => m.model === model.id && m.dir === 'forward').map((m) => ({ x: m.u, y: m.i * 1000 }));
   const revMeas = history.filter((m) => m.model === model.id && m.dir === 'reverse').map((m) => ({ x: -m.u, y: m.i * 1e6 }));
 
+  const wirePath = (a: StandTerminal, b: StandTerminal) => {
+    const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
+    const obstacles: CableObstacle[] = own.map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const rects: CableRect[] = [
+      ...own.map((t) => {
+        const half = t.label.length * 4.5 + 5;
+        return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+      }),
+      { x0: 245, y0: 212, x1: 378, y1: 368 },
+      { x0: 384, y0: 212, x1: 556, y1: 326 },
+      { x0: 656, y0: 312, x1: 690, y1: 348 },
+      { x0: 696, y0: 296, x1: 736, y1: 384 },
+      { x0: 728, y0: 330, x1: 760, y1: 362 },
+    ];
+    return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
+  };
+
+  const live = op.connected;
   const resultRows = [
-    { name: t('pn.voltage'), value: formatVolt(uDisplay), unit: '' },
-    { name: t('pn.current'), value: formatAmpere(iDisplay), unit: '' },
-    { name: t('pn.resistance'), value: Number.isFinite(rDyn) ? formatOhm(rDyn) : '—', unit: '' },
+    { name: t('pn.voltage'), value: live ? formatVolt(uDisplay) : '—', unit: '' },
+    { name: t('pn.current'), value: live ? formatAmpere(iDisplay) : '—', unit: '' },
+    { name: t('pn.resistance'), value: live && Number.isFinite(rDyn) ? formatOhm(rDyn) : '—', unit: '' },
     { name: t('pn.rectification'), value: Number.isFinite(kRect) ? kRect.toExponential(2) : '—', unit: '' },
-    { name: t('pn.orientation.forward'), value: t(`pn.orientation.${socket.orientation}`), unit: '' },
+    { name: t('pn.connection'), value: t(`pn.orientation.${socket.orientation}`), unit: '' },
   ];
 
   const histRows = history.filter((m) => m.model === model.id);
@@ -176,16 +195,39 @@ export default function PnDiodeLab({ storage, noise, t }: LabPageProps) {
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('pn.stand')}</h2>
-          <div className="stand-frame">
+          <div className="stand-frame stand-bench">
             <TerminalStand
+              variant="bench"
               terminals={TERMINALS}
               wires={wires}
               selectedTerminal={selectedTerminal}
               onTerminalClick={onTerminal}
               onWireClick={(id) => setWires((prev) => prev.filter((w) => w.id !== id))}
               onSvgClick={() => setSelectedTerminal(null)}
+              wirePath={wirePath}
             >
-              <Schematic t={t} />
+              <DcSource x={250} y={220} volts={sourceVoltage} maxVolts={20} caption={t('pn.sourceVoltage')} />
+              <Rheostat x={470} y={265} ohms={reostatOhm} min={1} max={10000} caption={t('pn.seriesR')} value={formatOhm(reostatOhm)} />
+              <g pointerEvents="none">
+                <StandLug x1={372} y1={265} x2={390} y2={265} />
+                <StandLug x1={548} y1={265} x2={578} y2={265} />
+                <StandLug x1={372} y1={340} x2={578} y2={340} />
+              </g>
+              <g pointerEvents="none">
+                <path d="M 780 263 L 710 263 L 710 305" fill="none" className="art-lead" />
+                <path d="M 718 375 L 718 412 L 780 412" fill="none" className="art-lead" />
+                <rect x={698} y={305} width={28} height={70} rx={12} fill={model.id === 'ge' ? '#4a3a28' : '#22262d'} stroke="#0f1319" strokeWidth="1.6" />
+                <rect x={696} y={356} width={32} height={12} rx={2} fill="#d7dde3" opacity="0.9" />
+                <line x1={768} y1={op.current < 0 ? 362 : 318} x2={768} y2={op.current < 0 ? 318 : 362} stroke="#f9a825" strokeWidth="3" opacity={live ? 0.9 : 0.18} />
+                <polygon points={op.current < 0 ? '764,322 772,322 768,314' : '764,358 772,358 768,366'} fill="#f9a825" opacity={live ? 0.9 : 0.18} />
+                {op.overcurrent ? (
+                  <g data-testid="pn-overcurrent">
+                    <circle cx={678} cy={330} r={13} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <text x={678} y={335} textAnchor="middle" className="art-ir-text">!</text>
+                  </g>
+                ) : null}
+                <text x={742} y={348} textAnchor="middle" className="component-value">{model.id === 'ge' ? 'Ge' : 'Si'}</text>
+              </g>
             </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>
