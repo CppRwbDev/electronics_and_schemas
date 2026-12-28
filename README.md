@@ -130,3 +130,4 @@ labeled in the UI and check docs:
 | logic-gates | no electrical model (pure Boolean logic); only assumption — VAEMAS interpreted as NAND |
 
 This is an educational simulator — it does not replace real measurements.
+# electronics_and_schemas
