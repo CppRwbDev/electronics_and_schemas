@@ -63,14 +63,18 @@ function standWire(d: string) {
   return <path d={d} fill="none" stroke={STAND_WIRE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />;
 }
 
-function SourceBox({ x, y, caption, readout }: { x: number; y: number; caption: string; readout: string }) {
+function SourceBox({
+  x, y, caption, readout, positiveTop = true,
+}: {
+  x: number; y: number; caption: string; readout: string; positiveTop?: boolean;
+}) {
   return (
     <g className="art-source" pointerEvents="none">
       <rect x={x} y={y} width={120} height={96} rx={10} className="art-case" />
       <rect x={x + 8} y={y + 8} width={104} height={80} rx={6} className="art-case-inset" />
       <text x={x + 60} y={y + 24} textAnchor="middle" className="component-label">{caption}</text>
-      <text x={x + 20} y={y + 50} className="component-label">+</text>
-      <text x={x + 20} y={y + 88} className="component-label">−</text>
+      <text x={x + 20} y={y + 50} className="component-label">{positiveTop ? '+' : '−'}</text>
+      <text x={x + 20} y={y + 88} className="component-label">{positiveTop ? '−' : '+'}</text>
       <rect x={x + 30} y={y + 34} width={80} height={40} rx={5} className="art-lcd" />
       <text x={x + 70} y={y + 60} textAnchor="middle" className="art-lcd-text">{readout}</text>
       <circle cx={x + 60} cy={y} r={5} fill={STAND_POST} stroke="#4a545e" strokeWidth={1.4} />
@@ -145,39 +149,40 @@ interface StandView {
 
 function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; view?: StandView }) {
   const dash = '—';
-  const railOp = cc ? 1 : 0.22;
-  const busOp = cc ? 0.22 : 1;
   const node = (x: number, y: number) => <circle key={`${x}-${y}`} cx={x} cy={y} r={3} fill={STAND_WIRE} />;
   return (
     <g data-testid="bjtc-schematic">
-      {/* common rails: top = collector (UK), bottom = emitter/common (UE) */}
-      <g opacity={railOp}>
-        <line x1="40" y1="115" x2="965" y2="115" stroke={STAND_RAIL} strokeWidth="3" />
-        <text x="55" y="111" className="component-value">+</text>
-        <text x="950" y="111" className="component-value">+</text>
-      </g>
-      <g opacity={busOp}>
-        <line x1="60" y1="535" x2="940" y2="535" stroke={STAND_RAIL} strokeWidth="3" />
-        {[70, 930].map((gx) => (
-          <g key={gx} stroke={STAND_RAIL} strokeWidth="2" fill="none">
-            <line x1={gx - 12} y1="538" x2={gx + 12} y2="538" />
-            <line x1={gx - 8} y1="543" x2={gx + 8} y2="543" />
-            <line x1={gx - 4} y1="548" x2={gx + 4} y2="548" />
-          </g>
-        ))}
-      </g>
+      {/* common rails: CC -> collector on top (−), CE -> emitter/common on bottom (0 V) */}
+      {cc ? (
+        <g>
+          <line x1="40" y1="115" x2="965" y2="115" stroke={STAND_RAIL} strokeWidth="3" />
+          <text x="55" y="111" className="component-value">−</text>
+          <text x="950" y="111" className="component-value">−</text>
+        </g>
+      ) : (
+        <g>
+          <line x1="60" y1="535" x2="940" y2="535" stroke={STAND_RAIL} strokeWidth="3" />
+          {[70, 930].map((gx) => (
+            <g key={gx} stroke={STAND_RAIL} strokeWidth="2" fill="none">
+              <line x1={gx - 12} y1="538" x2={gx + 12} y2="538" />
+              <line x1={gx - 8} y1="543" x2={gx + 8} y2="543" />
+              <line x1={gx - 4} y1="548" x2={gx + 4} y2="548" />
+            </g>
+          ))}
+        </g>
+      )}
 
-      {/* wiring: UE -> emitter to bottom rail; UK -> collector to top rail */}
+      {/* wiring: UE -> emitter to bottom rail; UK -> collector to top rail.
+          The I_C/I_E meter is in series: transistor -> meter -> output source. */}
       {cc ? (
         <g>
           {standWire('M650 412 V115')}
-          {standWire('M590 412 V475 H830 V338 H790')}
+          {standWire('M590 412 V475 H815 V338 H790')}
           {standWire('M620 412 V445 H602 Q590 431 578 445 H360 V338 H330')}
           {standWire('M110 320 V295 H195 V338 H210')}
           {standWire('M110 416 V432 H40 V115')}
-          {standWire('M890 320 V295 H812 V338')}
+          {standWire('M890 320 V260 H630 V338 H670')}
           {standWire('M890 416 V432 H965 V115')}
-          {node(812, 338)}
           {node(650, 115)}
           {node(40, 115)}
           {node(965, 115)}
@@ -186,12 +191,11 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
         <g>
           {standWire('M590 412 V535')}
           {standWire('M620 412 V430 H602 Q590 416 578 430 H360 V338 H330')}
-          {standWire('M650 412 V470 H830 V338 H790')}
+          {standWire('M650 412 V470 H815 V338 H790')}
+          {standWire('M670 338 H630 V260 H890 V320')}
           {standWire('M110 320 V295 H195 V338 H210')}
           {standWire('M110 416 V535')}
-          {standWire('M890 320 V295 H812 V338')}
           {standWire('M890 416 V535')}
-          {node(812, 338)}
           {node(590, 535)}
           {node(110, 535)}
           {node(890, 535)}
@@ -199,8 +203,8 @@ function Schematic({ t, cc, view }: { t: (k: string) => string; cc: boolean; vie
       )}
 
       {/* instruments */}
-      <SourceBox x={50} y={320} caption={view?.inCaption ?? dash} readout={view?.inSet ?? dash} />
-      <SourceBox x={830} y={320} caption={view?.outCaption ?? dash} readout={view?.outSet ?? dash} />
+      <SourceBox x={50} y={320} caption={view?.inCaption ?? dash} readout={view?.inSet ?? dash} positiveTop={cc} />
+      <SourceBox x={830} y={320} caption={view?.outCaption ?? dash} readout={view?.outSet ?? dash} positiveTop={cc} />
       <PanelMeter
         x={210} y={280} caption="I_B" unit="µA"
         value={view?.ibUa ?? 0} max={500}
@@ -315,7 +319,6 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
   const isInputMode = mode === 'ceInput' || mode === 'ccInput';
   const ubkLive = live.uce - live.ube; // |U_BC| in CC modes
   const fmtStandV = (v: number) => (v < 1 ? `${(v * 1000).toFixed(0)} mV` : `${v.toFixed(2)} V`);
-  const outA = isCc ? ieLive : live.ic;
   const standView: StandView = {
     inCaption: isInputMode ? (isCc ? t('bjtc.ubk') : t('bjtc.ube')) : 'Ib',
     inSet: mode === 'ceInput' ? `${inputUbeMv} mV`
@@ -331,10 +334,10 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
     inValue: isCc ? fmtStandV(Math.max(0, ubkLive)) : fmtStandV(live.ube),
     outLabel: isCc ? 'U_EK' : 'U_CE',
     outValue: fmtStandV(live.uce),
-    ibUa: live.ib * 1e6,
-    ibText: formatAmpere(live.ib),
-    ioMa: outA * 1e3,
-    ioText: formatAmpere(outA),
+    ibUa: ibD * 1e6,
+    ibText: formatAmpere(ibD),
+    ioMa: (isCc ? ieD : icD) * 1e3,
+    ioText: formatAmpere(isCc ? ieD : icD),
     ioCaption: isCc ? 'I_E' : 'I_C',
     overcurrent: live.ic > 0.05,
   };
@@ -552,7 +555,7 @@ export default function BjtCharacteristicsLab({ storage, noise, t }: LabPageProp
           <section className="panel">
             <h2>{t('bjtc.chart')}</h2>
             <LineChart
-              series={chartSeries}
+              series={chartSeries.map((s) => ({ ...s, dotsOnly: true }))}
               xLabel={chart.xLabel}
               yLabel={chart.yLabel}
               xMax={chart.xMax}

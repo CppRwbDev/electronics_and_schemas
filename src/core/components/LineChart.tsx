@@ -42,8 +42,12 @@ export function LineChart({
   };
   const xs = all.map((p) => p.x);
   const ys = all.map((p) => p.y);
-  const [x0, x1] = pad(Math.min(...xs, xMin ?? Infinity), Math.max(...xs, xMax ?? -Infinity));
-  const [y0, y1] = pad(Math.min(...ys, yMin ?? Infinity), Math.max(...ys, yMax ?? -Infinity));
+  const [x0, x1] = all.length === 0
+    ? [xMin ?? 0, xMax ?? 1]
+    : pad(Math.min(...xs, xMin ?? Infinity), Math.max(...xs, xMax ?? -Infinity));
+  const [y0, y1] = all.length === 0
+    ? [yMin ?? 0, yMax ?? 1]
+    : pad(Math.min(...ys, yMin ?? Infinity), Math.max(...ys, yMax ?? -Infinity));
   const margin = { left: 56, right: 16, top: 16, bottom: 44 };
   const iw = width - margin.left - margin.right;
   const ih = height - margin.top - margin.bottom;

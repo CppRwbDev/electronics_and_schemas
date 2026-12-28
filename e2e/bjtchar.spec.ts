@@ -55,6 +55,10 @@ test('bjt-characteristics: CE + CC families, beta≈30, report', async ({ page }
   expect(ieMa).toBeLessThan(9);
   await page.getByRole('button', { name: 'O‘lchash' }).click();
 
+  // measured points render as dots, no NaN ticks on empty/partial axes
+  await expect(page.locator('.line-chart')).not.toContainText('NaN');
+  await expect(page.locator('.line-chart circle').first()).toBeVisible();
+
   await expect(page.locator('.line-chart')).toBeVisible();
 
   await page.getByRole('button', { name: 'Hisobot', exact: true }).click();
@@ -79,11 +83,21 @@ test('bjt-characteristics stand: MP42 can, live instruments, UE/UK wiring', asyn
   await expect(stand.getByText('U_CE')).toBeVisible();
   await expect(stand.getByTestId('bjtc-meter-ib')).not.toHaveText('—');
   await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(1); // emitter -> bottom rail
+  // I_C meter left post wired in series to the output source (UE)
+  await expect(stand.locator('path[d="M670 338 H630 V260 H890 V320"]')).toHaveCount(1);
+  // UE: only the bottom (0 V) rail is drawn — no dangling top rail
+  await expect(stand.locator('line[x1="40"][y1="115"]')).toHaveCount(0);
+  await expect(stand.locator('line[x1="60"][y1="535"]')).toHaveCount(1);
 
   // CC input mode: collector -> top rail, U_BK/U_EK readouts
   await page.getByLabel('Rejim').selectOption('ccInput');
   await expect(stand.locator('path[d="M590 412 V535"]')).toHaveCount(0);
   await expect(stand.locator('path[d="M650 412 V115"]')).toHaveCount(1); // collector -> top rail
+  // I_C/I_E meter left post wired in series to the output source (UK)
+  await expect(stand.locator('path[d="M890 320 V260 H630 V338 H670"]')).toHaveCount(1);
+  // UK: only the top (collector) rail is drawn
+  await expect(stand.locator('line[x1="40"][y1="115"]')).toHaveCount(1);
+  await expect(stand.locator('line[x1="60"][y1="535"]')).toHaveCount(0);
   await expect(stand.getByText('U_BK')).toBeVisible();
   await expect(stand.getByText('U_EK')).toBeVisible();
   const lcdTexts = stand.locator('.art-lcd-text');

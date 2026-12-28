@@ -91,7 +91,7 @@ function Schematic({
   return (
     <g data-testid="ce-schematic">
       {/* supply rails */}
-      <line x1="110" y1="80" x2="110" y2="555" stroke={CE_RAIL} strokeWidth="3" />
+      <line x1="110" y1="80" x2="110" y2="215" stroke={CE_RAIL} strokeWidth="3" />
       <text x="96" y="72" textAnchor="middle" className="component-value">+9 V</text>
       <line x1="110" y1="555" x2="960" y2="555" stroke={CE_RAIL} strokeWidth="3" />
       <text x="96" y="580" textAnchor="middle" className="component-value">GND</text>
@@ -109,15 +109,16 @@ function Schematic({
         {ceWire('M660 160 V140 H110')}
         {ceWire('M600 250 V290')}
         {ceWire('M600 290 H636')}
-        {ceWire('M703 290 H760')}
-        {ceWire('M478 360 V430 H790')}
-        {ceWire('M500 364 H575 V250')}
-        {ceWire('M522 372 H430 V330')}
+        {ceWire('M703 290 H770')}
+        {ceWire('M478 383 V430 H790')}
+        {ceWire('M500 373 H580 V250')}
+        {ceWire('M522 403 H430 V330')}
+        {ceWire('M320 330 V50 H800 V110')}
         {ceWire('M790 430 V450')}
         {ceWire('M790 500 V505')}
         {ceWire('M790 553 V555')}
-        {ceWire('M60 290 V50 H870 V110')}
         {node(300, 330)}
+        {node(320, 330)}
         {node(295, 200)}
         {node(110, 200)}
         {node(110, 140)}
@@ -162,13 +163,13 @@ function Schematic({
         <text x="478" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>E</text>
         <text x="500" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>C</text>
         <text x="522" y="350" textAnchor="middle" className="art-marking" style={{ fontSize: 12 }}>B</text>
-        <path d="M478 352 V362" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
-        <path d="M500 352 V366" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
-        <path d="M522 352 V374" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M478 352 V384" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M500 352 V374" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M522 352 V404" stroke="#b87333" strokeWidth="3.5" strokeLinecap="round" />
       </g>
       {/* wire hops where the fan-out crosses legs/wires without connecting */}
-      <path d="M514 364 Q522 353 530 364" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
-      <path d="M470 372 Q478 361 486 372" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
+      <path d="M514 373 Q522 362 530 373" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
+      <path d="M470 403 Q478 392 486 403" fill="none" stroke={CE_WIRE} strokeWidth="2" strokeLinecap="round" />
 
       {/* oscilloscope: screen traces follow the model amplitudes */}
       <g data-testid="ce-scope">
@@ -185,7 +186,7 @@ function Schematic({
         <polyline points={trace(outputPp, true, outCap)} fill="none" stroke="#d62728" strokeWidth="1.8" />
         <text x="792" y="132" className="component-value">CH1</text>
         <text x="880" y="132" className="component-value">CH2</text>
-        <circle cx="870" cy="110" r="4" fill="#1f77b4" />
+        <circle cx="800" cy="110" r="4" fill="#1f77b4" />
         {([812, 892] as const).map((kx) => (
           <g key={kx}>
             <circle cx={kx} cy="392" r="12" className="art-knob" />
@@ -193,6 +194,7 @@ function Schematic({
           </g>
         ))}
       </g>
+      <circle cx="772" cy="290" r="5" fill="#d62728" stroke="#7f1d1d" strokeWidth="1.4" />
       <text x="742" y="280" textAnchor="middle" className="component-value">Ua</text>
       <text x="500" y="600" textAnchor="middle" className="component-value">{t('ce.caption')}</text>
     </g>

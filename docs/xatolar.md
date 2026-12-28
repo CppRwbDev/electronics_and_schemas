@@ -12,6 +12,7 @@ Ish tugagach, har bir bandni tekshir va natijani yoz: OK / tegishli emas / teksh
 - [ ] X6. Yozuvlar va asosiy element katta bo'lsin, telefonda ham o'qilsin.
 - [ ] X7. Elementlar markazda tursin, katta bo'sh joy qolmasin.
 - [ ] X8. Komponent korpusi real shakliga mos bo'lsin (TO-126 = yassi plastik to'rtburchak + vint teshigi, dumaloq metall can emas).
+- [ ] X9. Chizilgan sxema elektr jihatdan to'g'ri bo'lsin: har bir asbob va element klemmalari haqiqatan ulangan (osilib qolgan sim uchi bo'lmasin), qutblar to'g'ri (masalan p-n-p da baza/kollektor emitterga nisbatan manfiy), bir-biriga tegishmaydigan shinalar alohida o'tsin, grafdagi o'lchov nuqtalari ko'rinsin. Test sim uchlari klemmalarga tegishini tekshirsin.
 
 ## Simlar
 - [ ] S1. Sim bitta silliq, yengil osilgan egri bo'lsin, U shaklidagi ilmoq bo'lmasin.
@@ -168,21 +169,21 @@ Yangi xato topilsa, shu faylga qo'sh.
 |------|--------|------|
 | X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar alohida elementlarda |
 | X2 | OK | Manba caption'lari (Ube/Ib/Uce/Uek) ichida, LCD alohida; ustma-ushmaydi |
-| X3 | OK | Manba va ampermetr postlari metall nuqtalar; ichki sxema — tashqi sim yo'q |
-| X4 | OK | Barcha elementlar zanjirda: 2 manba + 2 ampermetr + 2 voltmetr + MP42 |
-| X5 | OK | Manbalarda LCD'da berilayotgan kattalik (mV/µA/V); '+'/'−' belgilari bor |
+| X3 | OK | Manba va ampermetr postlari metall nuqtalar; ichki sxema — tashqi sim yo'q; X9: I_C ampermetrining chap klemmasi ikkala rejimda ham manba2'ga ketma-ket ulandi (avval osilib qolgan edi) |
+| X4 | OK | Barcha elementlar zanjirda: 2 manba + 2 ampermetr + 2 voltmetr + MP42; X9: UE'da faqat pastki (0 V) shina, UK'da faqat yuqori shina — ulanishsiz shina chizilmaydi (avval UE'da ma'nosiz tepa chiziq bor edi) |
+| X5 | OK | Manbalarda LCD'da berilayotgan kattalik (mV/µA/V); '+'/'−' belgilari bor; X9: p-n-p qutblari to'g'ri — '+' emitter/0 V tomonda, '−' baza/kollektor tomonda (yangi SourceBox positiveTop) |
 | X6 | OK | variant="bench" — shriftlar 16/17/14 px |
 | X7 | OK | Kontent y≈115–608, markaz ~361 (svg markazi 310) — pastga og'gan, lekin shinalar/LCD'lar uchun pastki koridor zarur |
 | X8 | OK | MP42 = to'liq metall "shlyapa" silindr (brim + korpus, shisha qopqoq YO'Q); shisha faqat 3 oyog'ning tagidagi izolyator bilag'uchlarda; yonida MP42/p-n-p yozuvi; pinlar pastdan E,B,C chapdan o'ngga — bitta manbaga asoslangan, UI'da "shartli" deb belgilangan |
 | S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bitta hop (B simi E ustidan) sxema konvensiyasi |
 | Q1 | OK | Hisobot sxemasida (view yo'q) barcha o'qishlar '—', strelkalar 0 |
-| Q2 | OK | addNoise o'zgarishsiz; stend qiymatlari live.* dan to'g'ridan-to'g'ri |
+| Q2 | OK | addNoise o'zgarishsiz; X9/Q2: stend I_B/I_C/I_E va β endi bitta shovqin tortmasidan (ibD/icD/ieD) — stend va jadval bir xil qiymatni ko'rsatadi |
 | Q3 | OK | Ampermetrlar µA/mA da, voltmetrlar mV/V da — birliklar aniq |
 | Q4 | OK | Ogohlantirishlar side panelda saqlandi; overcurrent'da stendda ham qizil '!' badge (bjtc-overcurrent) |
 | Q5 | OK | Jadvallar o'zgarmadi |
 | Q6 | OK | live.ic>50 mA da bjtc-overcurrent badge |
-| Q7 | tegishli emas | Grafik o'lchov nuqtalari emas — model seriyalari |
-| Q8 | OK | LineChart model seriyasi grafigi (o'lchov nuqtalari chizig'i yo'q) |
+| Q7 | OK | Grafik o'lchov nuqtalari; LineChart bo'sh seriyada NaN tick chiqarardi — tuzatildi (avval o'qishlar '—' bo'lganda NaN ko'rinardi) |
+| Q8 | OK | O'lchov nuqtalari endi chiziqsiz nuqta (dotsOnly); avval seriya chizig'i bilan birga nuqta ko'rsatilardi |
 | T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; UE: E→pastki shina, UK: C→yuqori shina — topologiya farqi vizual |
 
 ### ce-amplifier (commit: dizayn, CE stend + jonli ossillograf)
@@ -192,11 +193,11 @@ Yangi xato topilsa, shu faylga qo'sh.
 | X1 | OK | Terminallar yo'q (ulanishsiz trenajor); yozuvlar komponent label'larida, ustma-ushmaydi |
 | X2 | OK | R1/R2/Rc/Re/Rv/C1/C2/Ce alohida elementlarda o'z label'lari bilan; gen ~/'1 kHz'/mV alohida |
 | X3 | OK | Bitta panel sxemasi; sim yo'llari to'g'ri burchakli, B/C/E pufaklari korpus tagida, simlar bilan kesishmaydi |
-| X4 | OK | Barcha elementlar zanjirda: gen→C1→bazaviy tugun (R1↑+9V, R2↓GND)→BD137; C→Rc→+9V, E→Re ∥ (Rv+Ce)→GND; C→C2→Ua→scope CH2 |
-| X5 | OK | Generatorda LCD'da kirish amplitudasi (mV pp); scope'da CH1/CH2 belgilari |
+| X4 | OK | Barcha elementlar zanjirda: gen→C1→bazaviy tugun (R1↑+9V, R2↓GND)→BD137; C→Rc→+9V, E→Re ∥ (Rv+Ce)→GND; C→C2→Ua→scope CH2; X9: +9 V shina endi generator ustida qisqa stub — GND gacha cho'zilmaydi, generator bilan alohida; I_C probe CH1 (kirish, ko'k), CH2 (qizil) C2'dan keyingi chiqishda |
+| X5 | OK | Generatorda LCD'da kirish amplitudasi (mV pp); scope'da CH1/CH2 belgilari; X9: kirish probe aniq bazaviy tugunga (CH1), chiqish probe C2 kondensatoridan keyin Ua tuguniga (CH2) |
 | X6 | OK | variant="bench" — shriftlar 16/17/14 px |
 | X7 | OK | Kontent y≈50–600; scope o'ngda, elementlar chapda/markazda |
-| X8 | OK | BD137 = TO-126 uslubidagi yassi plastik korpus (to'q kulrang, vint teshigi, BD137/NPN yozuvi); oyoqlar pastdan E,C,B chapdan o'ngga (bjt-junctions bilan bir xil, datasheet tasdiqli), fan-out simlari 2 ta hop ark bilan kesishmasdan; rezistorlar qiymatga mos rangli halqali (AxialResistor + resistorBandColors); kondensatorlar elektrolit konval (C1/C2 gorizontal, Ce vertikal) |
+| X8 | OK | BD137 = TO-126 uslubidagi yassi plastik korpus (to'q kulrang, vint teshigi, BD137/NPN yozuvi); oyoqlar tagidan E,C,B chapdan o'ngga (bjt-junctions bilan bir xil, datasheet tasdiqli), fan-out simlari 2 ta hop ark bilan kesishmasdan; X9: B/C/E simlari uzaytirilgan — har sim o'z koridorida, oyoqlardan ajralib turadi; rezistorlar qiymatga mos rangli halqali (AxialResistor + resistorBandColors); kondensatorlar elektrolit konval (C1/C2 gorizontal, Ce vertikal) |
 | S1–S5 | tegishli emas | Tashqi sim/kabellar yo'q — ichki sxema; bir tekis sim yo'llari, element ichki uchlaridan o'tmaydi |
 | Q1 | OK | Model har doim ishlaydi — uzuq holati yo'q; scope har doim jonli |
 | Q2 | OK | Scope izlari inputPp/out.pp/clipped dan to'g'ridan-to'g'ri (model amplitudalari); gen mV o'qishi inputPp ga bog'liq |

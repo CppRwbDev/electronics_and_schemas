@@ -59,6 +59,13 @@ test('ce-amplifier: bench stand art — PDF parts, live oscilloscope traces', as
   expect(await pinX('E')).toBeLessThan(await pinX('C'));
   expect(await pinX('C')).toBeLessThan(await pinX('B'));
 
+  // +9 V rail is a stub ending above the generator — it must not run to GND
+  await expect(stand.locator('line[x1="110"][y2="215"]')).toHaveCount(1);
+  // scope probes: CH1 from the input (base) node, CH2 from after C2
+  await expect(stand.locator('path[d="M320 330 V50 H800 V110"]')).toHaveCount(1);
+  await expect(stand.locator('circle[cx="800"][cy="110"]')).toHaveCount(1);
+  await expect(stand.locator('circle[cx="772"][cy="290"]')).toHaveCount(1);
+
   // oscilloscope screen shows two model-driven traces
   const scope = page.getByTestId('ce-scope');
   await expect(scope.locator('polyline')).toHaveCount(2);
