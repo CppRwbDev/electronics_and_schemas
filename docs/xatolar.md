@@ -97,15 +97,15 @@ Yangi xato topilsa, shu faylga qo'sh.
 
 | Band | Natija | Izoh |
 |------|--------|------|
-| X1 | OK | B/E/C yorliqlari korpusdan ≥60 px; lead'lar socket o'ng tomonida |
+| X1 | OK | E/C/B yorliqlari socket'larning o'ng tomonida (x=769), can (x847+) dan ≥78 px |
 | X2 | OK | 'Manba U'/'Reostat R' yozuvlari alohida, ustma-ushmaydi |
-| X3 | OK | Manba→reostat→IN va manba−→OUT StandLug straplar; B/E/C soketlariga lead'lar |
-| X4 | OK | Tranzistor TO-126 korpus (dumaloq metall) + E/C/B pinlar datasheet bo'yicha: 1=E, 2=C (tab bilan umumiy), 3=B — socket qatori E,C,B tartibida |
-| X5 | OK | Terminallar '+','−','B','E','C'; DcSource LCD'da U (max 2 V) |
+| X3 | OK | Manba→reostat→IN va manba−→OUT StandLug straplar; E/C/B soketlariga fan lead'lar |
+| X4 | OK | TO-126 dumaloq korpus; pinlar can ostidan E,C,B chapdan o'ngga chiqadi (datasheet 1=E,2=C,3=B), socket qatori E,C,B yuqoridan pastga — fan simchalar kesishmaydi |
+| X5 | OK | Terminallar '+','−','E','C','B'; '+' pastda (B yonida to'g'ri sim uchun), '−' yuqorida; DcSource LCD'da U (max 2 V) |
 | X6 | OK | bench shriftlari; korpusda model yozuvi + NPN/PNP + pin harflari E/C/B |
 | X7 | OK | Kontent y≈210–492, markaz ~351 (svg markazi 310) — pastga og'gan, lekin 5 terminal uchun kerak |
 | S1–S4 | OK | cablePath; e2e sim-tozaligi o'tdi |
-| S5 | OK | Lead'lar socket o'ng tomoniga (x769→828); B/E/C simlari chapdan keladi — kesishmaydi; 3 lead-rect + e2e lead-check |
+| S5 | OK | Lead'lar socket o'ng tomoniga; B/E/C simlari chapdan keladi — kesishmaydi; fan lead polylines + can/fan rect'lar wirePath'da, e2e lead-check |
 | Q1 | OK | open/short'da U,I,R='—'; block/reverse qiymatlari saqlanadi |
 | Q2 | OK | addNoise o'zgarishsiz |
 | Q3 | OK | Dial yo'q |
@@ -114,4 +114,26 @@ Yangi xato topilsa, shu faylga qo'sh.
 | Q6 | OK | op.overcurrent'da qizil '!' badge (bjt-overcurrent) + pn.warn.overcurrent |
 | Q7 | tegishli emas | PDF o'lchovlari bilan solishtirish bu bosqichda yo'q |
 | Q8 | tegishli emas | Lab'da grafik yo'q |
-| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; TO-126 pinout datasheet bilan tasdiqlandi (BD137/BD138: 1=E, 2=C, 3=B) |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; TO-126 pinout datasheet bilan tasdiqlandi (BD137/BD138: 1=E, 2=C, 3=B); socket qatori E,C,B — pin tartibi bilan bir xil, fan lead'lar kesishmaydi |
+
+### logic-gates (commit: dizayn, trenajor panel qo'shildi)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | Panel o'z ichida: tumblerlar va lamp alohida elementlar, siferblat yo'q |
+| X2 | OK | 'Trenajor' sarlavhasi, gate nomi belgi ostida, 'A'/'B'/'Y' yorliqlari alohida |
+| X3 | OK | Tumblerlar panel korpusida o'rnatilgan (art-case baza + art-knob); simlar ichki art-lead yo'llar |
+| X4 | OK | Barcha elementlar zanjirda: tumbler→gate→lampa; NOT'da B tumbler xiralashadi (model b'ni e'tiborsiz qiladi) |
+| X5 | tegishli emas | Manba/klemma yo'q — trenajor mantiq paneli, tugmalar o'zgarishsiz qoldi |
+| X6 | OK | bench shriftlari (component-label 17px, value 14px, lcd-text 14px) |
+| X7 | OK | Panel 1000×360 viewBox, markazda; mobilda min-width 620px + overflow-x auto |
+| S1–S5 | tegishli emas | tashqi sim/kabellar yo'q; ichki lead'lar fan-routing bilan kesishmaydi (E,C,B tartibi bir xil) |
+| Q1 | tegishli emas | 'Zanjir uzilgan' tushunchasi yo'q — mantiq doim aniq; lampa `out` ga bog'liq |
+| Q2 | OK | Qiymatlar model `gateOutput` dan to'g'ridan-to'g'ri |
+| Q3 | tegishli emas | Dial yo'q; 0/1 LCD'da |
+| Q4 | OK | Shartli xabarlar yo'q; lamp `out` bilan bir xil |
+| Q5 | OK | Rostlik jadvali qatorlari o'zgarmadi |
+| Q6 | tegishli emas | Overcurrent flag'i yo'q |
+| Q7 | tegishli emas | Grafik yo'q |
+| Q8 | tegishli emas | Grafik yo'q |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; rostlik jadvallari saqlandi |

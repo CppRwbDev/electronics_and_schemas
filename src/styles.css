@@ -140,6 +140,8 @@ body {
 
 .stand-svg { display: block; width: 100%; height: auto; }
 
+.trainer-svg { display: block; width: 100%; min-width: 620px; height: auto; }
+
 .terminal {
   fill: #fff;
   stroke: #33415c;

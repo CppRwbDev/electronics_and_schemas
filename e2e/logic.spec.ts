@@ -37,3 +37,38 @@ for (const [gate, expected] of Object.entries(TABLES)) {
     await page.getByRole('button', { name: 'Tajribaga qaytish' }).click();
   });
 }
+
+test('logic trainer panel: switches drive lamp, symbol follows gate', async ({ page }) => {
+  await page.goto('/#/lab/logic-gates');
+
+  const lampGlow = page.getByTestId('logic-lamp-glow');
+  const switchA = page.getByTestId('logic-switch-a');
+  const switchB = page.getByTestId('logic-switch-b');
+
+  // AND with both inputs 0 -> lamp off
+  await expect(page.getByTestId('logic-gate-and')).toBeVisible();
+  await expect(lampGlow).toHaveCount(0);
+
+  // flip A via the panel tumbler -> still off for AND
+  await switchA.click();
+  await expect(page.getByRole('button', { name: 'A: 1' })).toBeVisible();
+  await expect(lampGlow).toHaveCount(0);
+
+  // flip B via tumbler -> AND output 1 -> lamp on
+  await switchB.click();
+  await expect(lampGlow).toBeVisible();
+
+  // OR gate symbol swaps in; A=1,B=1 -> still lit
+  await page.getByLabel('Amal').selectOption('or');
+  await expect(page.getByTestId('logic-gate-or')).toBeVisible();
+  await expect(page.getByTestId('logic-gate-and')).toHaveCount(0);
+  await expect(lampGlow).toBeVisible();
+
+  // NOT uses only A: set B back to 0 via tumbler, output follows A=1 -> NOT gives 0
+  await switchB.click();
+  await page.getByLabel('Amal').selectOption('not');
+  await expect(page.getByTestId('logic-gate-not')).toBeVisible();
+  await expect(lampGlow).toHaveCount(0);
+  await switchA.click(); // A -> 0, NOT output -> 1
+  await expect(lampGlow).toBeVisible();
+});
