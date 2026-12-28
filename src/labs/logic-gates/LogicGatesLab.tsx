@@ -274,7 +274,7 @@ export default function LogicGatesLab({ storage, t }: LabPageProps) {
             {t('logic.out')}: <span className={out ? 'status-ok' : 'status-bad'}>{out}</span>
           </p>
           <p className="muted">{t(`logic.gate.${gate}.desc`)}</p>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="chart-scroll">
             <TrainerPanel
               gate={gate}
               a={a}
