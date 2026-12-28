@@ -177,6 +177,7 @@ const uz: Record<string, string> = {
   'pn.col.u': 'U, V',
   'pn.col.i': 'I, mA',
   'pn.col.r': 'R=U/I, Ω',
+  'pn.compareU': 'Taqqoslash U',
 };
 
 const ru: Record<string, string> = {
@@ -353,6 +354,7 @@ const ru: Record<string, string> = {
   'pn.col.u': 'U, В',
   'pn.col.i': 'I, мА',
   'pn.col.r': 'R=U/I, Ом',
+  'pn.compareU': 'U для сравнения',
 };
 
 const en: Record<string, string> = {
@@ -529,6 +531,7 @@ const en: Record<string, string> = {
   'pn.col.u': 'U, V',
   'pn.col.i': 'I, mA',
   'pn.col.r': 'R=U/I, Ω',
+  'pn.compareU': 'Compare U',
 };
 
 export const dictionaries: Record<Lang, Record<string, string>> = { uz, ru, en };
