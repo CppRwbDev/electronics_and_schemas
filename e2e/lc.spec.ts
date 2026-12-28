@@ -10,7 +10,9 @@ test('lc-oscillation: damped trace, measured period ~0.82 s vs theory 0.89 s, re
   const results = page.locator('section.panel', { hasText: 'Natijalar' }).last();
   const avgRow = results.getByRole('row', { name: /O‘rtacha Δt/ });
   const theoryRow = results.getByRole('row', { name: /Nazariy T/ });
-  await expect(avgRow).toContainText('s');
+  // wait until the simulation has produced a numeric average (row shows '—' before)
+  await expect(avgRow).toContainText(/\d+\.\d{3}/);
+  await expect(theoryRow).toContainText(/\d+\.\d{3}/);
   const avgText = await avgRow.textContent();
   const theoryText = await theoryRow.textContent();
   const avg = parseFloat(avgText?.match(/[\d.]+/)?.[0] ?? 'NaN');
@@ -45,8 +47,7 @@ test('lc stand: scope draws live trace, u_C readout follows model', async ({ pag
   await page.getByRole('button', { name: 'Konturga ulash' }).click();
   await expect(page.getByTestId('lc-scope-dot')).toBeVisible();
   await page.waitForTimeout(700);
-  const txt = await readout.textContent();
-  expect(txt).toMatch(/[+-]\d+\.\d\d V/);
+  await expect(readout).toHaveText(/[+-]\d+\.\d\d V/);
   const pts = await page.getByTestId('lc-scope-trace').getAttribute('points');
   expect((pts ?? '').split(' ').length).toBeGreaterThan(2);
 });
