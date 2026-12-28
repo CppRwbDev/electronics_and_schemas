@@ -120,6 +120,7 @@ export interface WheatstoneAnalysis {
   s1: number;
   s2: number;
   nodeOf: Record<TerminalId, string>;
+  galvanometerCurrentLimit: number;
 }
 
 export interface WheatstoneResult {
@@ -142,7 +143,20 @@ function clampContact(contactCm: number): number {
   return Math.min(99, Math.max(1, contactCm));
 }
 
-export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
+function clampResistance(value: number): number {
+  return Math.max(value, 0.1);
+}
+
+interface SolvedWheatstone {
+  circuit: DcCircuit;
+  solution: DcSolution;
+  nodeOf: Record<TerminalId, string>;
+  s1: number;
+  s2: number;
+  rValue: number;
+}
+
+function solveWheatstone(input: WheatstoneInput, rxValue: number): SolvedWheatstone {
   const contactCm = clampContact(input.contactCm);
   const s1 = contactCm / 100;
   const s2 = (100 - contactCm) / 100;
@@ -165,10 +179,10 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
   const resistors: DcCircuit['resistors'] = [];
   const sources: DcCircuit['sources'] = [];
 
-  const rValue = Math.max(input.rOhm, 0.1);
-  const rxValue = Math.max(input.rx, 0.1);
+  const rValue = clampResistance(input.rOhm);
+  const rx = clampResistance(rxValue);
 
-  resistors.push({ a: n('Rxa'), b: n('Rxb'), resistance: rxValue });
+  resistors.push({ a: n('Rxa'), b: n('Rxb'), resistance: rx });
   resistors.push({ a: n('Ra'), b: n('Rb'), resistance: rValue });
   resistors.push({ a: n('Ga'), b: n('Gb'), resistance: GALVANOMETER_RESISTANCE_OHM });
 
@@ -194,12 +208,41 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
   const circuit: DcCircuit = { nodes: [...nodeSet], resistors, sources };
   const solution = solveDcCircuit(circuit);
 
-  const galvVoltage = solution.voltages[n('Gb')] !== undefined && solution.voltages[n('Ga')] !== undefined
-    ? solution.voltages[n('Gb')] - solution.voltages[n('Ga')]
-    : NaN;
-  const galvCurrent = Number.isFinite(galvVoltage) ? galvVoltage / GALVANOMETER_RESISTANCE_OHM : NaN;
+  return { circuit, solution, nodeOf, s1, s2, rValue };
+}
 
-  const voltageAt = (id: TerminalId) => solution.voltages[n(id)] ?? NaN;
+function galvanometerCurrent(solution: DcSolution, nodeOf: Record<TerminalId, string>): number {
+  const ga = solution.voltages[nodeOf.Ga];
+  const gb = solution.voltages[nodeOf.Gb];
+  if (ga === undefined || gb === undefined) return NaN;
+  return (gb - ga) / GALVANOMETER_RESISTANCE_OHM;
+}
+
+function currentLimitFor(input: WheatstoneInput, solved: SolvedWheatstone): number {
+  const candidateRx = (solved.rValue * solved.s1) / solved.s2;
+  if (!Number.isFinite(candidateRx) || candidateRx <= 0) return NaN;
+  const rxCenter = clampResistance(candidateRx);
+  const currentAt = (rx: number) => {
+    const next = solveWheatstone(input, rx);
+    return galvanometerCurrent(next.solution, next.nodeOf);
+  };
+  const center = currentAt(rxCenter);
+  const low = currentAt(rxCenter * (1 - RELATIVE_BALANCE_TOLERANCE));
+  const high = currentAt(rxCenter * (1 + RELATIVE_BALANCE_TOLERANCE));
+  if (![center, low, high].every(Number.isFinite)) return NaN;
+  return Math.min(Math.abs(low - center), Math.abs(high - center));
+}
+
+export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
+  const solved = solveWheatstone(input, input.rx);
+  const { circuit, solution, nodeOf, s1, s2, rValue } = solved;
+
+  const galvVoltage = solution.voltages[nodeOf.Gb] !== undefined && solution.voltages[nodeOf.Ga] !== undefined
+    ? solution.voltages[nodeOf.Gb] - solution.voltages[nodeOf.Ga]
+    : NaN;
+  const galvCurrent = galvanometerCurrent(solution, nodeOf);
+
+  const voltageAt = (id: TerminalId) => solution.voltages[nodeOf[id]] ?? NaN;
   const currentBetween = (a: TerminalId, b: TerminalId, resistance: number) => {
     const va = voltageAt(a);
     const vb = voltageAt(b);
@@ -207,7 +250,7 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
     return (va - vb) / resistance;
   };
   const branchCurrents = {
-    rx: currentBetween('Rxa', 'Rxb', rxValue),
+    rx: currentBetween('Rxa', 'Rxb', clampResistance(input.rx)),
     r: currentBetween('Ra', 'Rb', rValue),
     galvanometer: galvCurrent,
     wireLeft: s1 > 0 ? currentBetween('WL', 'WC', WIRE_RESISTANCE_OHM * s1) : 0,
@@ -221,6 +264,7 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
   };
 
   const errors: string[] = [];
+  const n = (id: TerminalId) => nodeOf[id];
   if (n('SP') === n('SN')) errors.push('wheatstone.err.short');
   if (!(sameSet(n('SP'), n('SN'), n('WL'), n('WR')))) errors.push('wheatstone.err.sourceAcross');
   const tNode = n('Ta');
@@ -234,8 +278,12 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
   }
 
   const candidateRx = (rValue * s1) / s2;
-  const relativeError = rxValue > 0 ? Math.abs(candidateRx - rxValue) / rxValue : NaN;
-  const balanced = errors.length === 0 && Number.isFinite(galvCurrent) && Number.isFinite(relativeError) && relativeError <= RELATIVE_BALANCE_TOLERANCE;
+  const galvanometerCurrentLimit = errors.length === 0 ? currentLimitFor(input, solved) : NaN;
+  const balanced =
+    errors.length === 0 &&
+    Number.isFinite(galvCurrent) &&
+    Number.isFinite(galvanometerCurrentLimit) &&
+    Math.abs(galvCurrent) <= galvanometerCurrentLimit;
   const canMeasure = balanced && s2 > 0;
   const measuredRx = canMeasure ? candidateRx : undefined;
 
@@ -250,6 +298,7 @@ export function buildWheatstoneModel(input: WheatstoneInput): WheatstoneResult {
       s1,
       s2,
       nodeOf,
+      galvanometerCurrentLimit,
     },
     galvanometerVoltage: galvVoltage,
     galvanometerCurrent: galvCurrent,

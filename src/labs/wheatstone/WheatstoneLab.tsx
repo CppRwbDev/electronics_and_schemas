@@ -9,7 +9,6 @@ import { addNoise } from '../../core/noise';
 import { loadJson, saveJson } from '../../core/storage';
 import {
   MAX_SOURCE_VOLTAGE,
-  RELATIVE_BALANCE_TOLERANCE,
   RX_OPTIONS,
   WIRE_GEOMETRY,
   buildWheatstoneModel,
@@ -478,6 +477,11 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
                 { name: t('wheatstone.galvVoltage'), value: formatVolt(galvVoltageDisplay), unit: '' },
                 { name: t('wheatstone.galvCurrent'), value: formatAmpere(galvCurrentDisplay), unit: '' },
                 {
+                  name: t('wheatstone.galvLimit'),
+                  value: `|Ig| ≤ ${formatAmpere(result.analysis.galvanometerCurrentLimit)}`,
+                  unit: '',
+                },
+                {
                   name: t('wheatstone.status'),
                   value: result.analysis.correct
                     ? result.analysis.balanced
@@ -520,7 +524,7 @@ export default function WheatstoneLab({ storage, noise, t }: LabPageProps) {
           <section className="panel">
             <h2>{t('wheatstone.results')}</h2>
             {result.analysis.canMeasure ? (
-              <p className="status-ok">{t('common.ok')}: |ΔRx/Rx| &lt;= {RELATIVE_BALANCE_TOLERANCE * 100}%</p>
+              <p className="status-ok">{t('common.ok')}: |Ig| ≤ {formatAmpere(result.analysis.galvanometerCurrentLimit)}</p>
             ) : (
               <p className="muted">{t('wheatstone.status.notBalanced')}</p>
             )}

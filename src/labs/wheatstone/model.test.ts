@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RX_OPTIONS, buildWheatstoneModel, rxActualForOption } from './model';
+import { RX_OPTIONS, buildWheatstoneModel, rxActualForOption, type WheatstoneInput } from './model';
 
 function correctWires(): Array<{ a: string; b: string }> {
   return [
@@ -81,7 +81,7 @@ describe('buildWheatstoneModel', () => {
   });
 });
 
-describe('relative-error balance', () => {
+describe('galvanometer-current balance', () => {
   const CONTACT_R: Record<string, number> = { 'rx-a': 100, 'rx-b': 100, 'rx-c': 1000 };
   const VOLTAGES = [0.5, 1, 1.5, 2];
 
@@ -132,6 +132,97 @@ describe('relative-error balance', () => {
           }),
         ).toBe(true);
       }
+    }
+  });
+});
+
+describe('PDF wheatstone-check rows', () => {
+  const wires: WheatstoneInput['wires'] = [
+    { a: 'SP', b: 'WR' },
+    { a: 'SN', b: 'WL' },
+    { a: 'Rxa', b: 'WL' },
+    { a: 'Rxb', b: 'Ta' },
+    { a: 'Ra', b: 'Tb' },
+    { a: 'Rb', b: 'WR' },
+    { a: 'Ga', b: 'Tc' },
+    { a: 'Gb', b: 'WC' },
+  ];
+
+  const runPdf = (rx: number, contactCm: number, rOhm: number) =>
+    buildWheatstoneModel({ wires, contactCm, rOhm, sourceVoltage: 1, rx });
+  const relErr = (res: ReturnType<typeof runPdf>, actual: number) =>
+    res.measuredRx === undefined ? Infinity : Math.abs(res.measuredRx - actual) / actual;
+
+  function bestContact(rx: number, rOhm: number) {
+    let best = { cm: 50, ig: Infinity, res: runPdf(rx, 50, rOhm) };
+    for (let cm = 1; cm < 100; cm += 1) {
+      const res = runPdf(rx, cm, rOhm);
+      const ig = Math.abs(res.galvanometerCurrent);
+      if (ig < best.ig) best = { cm, ig, res };
+    }
+    const startTenth = Math.max(10, Math.round((best.cm - 1) * 10));
+    const endTenth = Math.min(990, Math.round((best.cm + 1) * 10));
+    for (let tenth = startTenth; tenth <= endTenth; tenth += 1) {
+      const cm = tenth / 10;
+      const res = runPdf(rx, cm, rOhm);
+      const ig = Math.abs(res.galvanometerCurrent);
+      if (ig < best.ig) best = { cm, ig, res };
+    }
+    return best;
+  }
+
+  function bestR(rx: number) {
+    const step = rx * 0.001;
+    let best = { r: rx, ig: Infinity, res: runPdf(rx, 50, rx) };
+    for (let r = rx * 0.9; r <= rx * 1.1 + 1e-9; r += step) {
+      const rr = Number(r.toFixed(6));
+      const res = runPdf(rx, 50, rr);
+      const ig = Math.abs(res.galvanometerCurrent);
+      if (ig < best.ig) best = { r: rr, ig, res };
+    }
+    return best;
+  }
+
+  const method1Rows: Array<{ table: string; rx: number; r: number; pdfS1: number; pdfRx: number }> = [
+    { table: '1-jadval', rx: 10, r: 3.0, pdfS1: 77.1, pdfRx: 10.1 },
+    { table: '1-jadval', rx: 10, r: 5.0, pdfS1: 67.0, pdfRx: 10.2 },
+    { table: '1-jadval', rx: 10, r: 10.0, pdfS1: 50.0, pdfRx: 10.0 },
+    { table: '1-jadval', rx: 10, r: 15.0, pdfS1: 40.0, pdfRx: 10.0 },
+    { table: '1-jadval', rx: 10, r: 20.0, pdfS1: 34.0, pdfRx: 10.3 },
+    { table: '1-jadval', rx: 10, r: 30.0, pdfS1: 26.0, pdfRx: 10.5 },
+    { table: '2-jadval', rx: 100, r: 30.0, pdfS1: 77.3, pdfRx: 103 },
+    { table: '2-jadval', rx: 100, r: 50.0, pdfS1: 67.0, pdfRx: 102 },
+    { table: '2-jadval', rx: 100, r: 100, pdfS1: 51.0, pdfRx: 104 },
+    { table: '2-jadval', rx: 100, r: 150, pdfS1: 41.0, pdfRx: 104 },
+    { table: '2-jadval', rx: 100, r: 300, pdfS1: 26.0, pdfRx: 105 },
+    { table: '3-jadval', rx: 1000, r: 300, pdfS1: 77.0, pdfRx: 1004 },
+    { table: '3-jadval', rx: 1000, r: 500, pdfS1: 66.7, pdfRx: 1002 },
+    { table: '3-jadval', rx: 1000, r: 1000, pdfS1: 50.0, pdfRx: 1000 },
+    { table: '3-jadval', rx: 1000, r: 2000, pdfS1: 33.2, pdfRx: 994 },
+    { table: '3-jadval', rx: 1000, r: 3000, pdfS1: 24.8, pdfRx: 989 },
+  ];
+
+  it('recomputes tables 1-3 through buildWheatstoneModel and solveDcCircuit', () => {
+    for (const row of method1Rows) {
+      const best = bestContact(row.rx, row.r);
+      expect(best.res.analysis.balanced).toBe(true);
+      expect(Math.abs(best.res.galvanometerCurrent)).toBeLessThanOrEqual(
+        best.res.analysis.galvanometerCurrentLimit + 1e-12,
+      );
+      expect(relErr(best.res, row.rx)).toBeLessThanOrEqual(0.01 + 1e-9);
+      expect(best.cm).toBeGreaterThanOrEqual(1);
+      expect(best.cm).toBeLessThanOrEqual(99);
+    }
+  });
+
+  it('recomputes table 4 at s1 = s2 = 50 cm through the solver', () => {
+    for (const rx of [10, 100, 1000]) {
+      const best = bestR(rx);
+      expect(best.res.analysis.balanced).toBe(true);
+      expect(Math.abs(best.res.galvanometerCurrent)).toBeLessThanOrEqual(
+        best.res.analysis.galvanometerCurrentLimit + 1e-12,
+      );
+      expect(relErr(best.res, rx)).toBeLessThanOrEqual(0.01 + 1e-9);
     }
   });
 });
