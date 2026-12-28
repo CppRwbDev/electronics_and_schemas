@@ -111,6 +111,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
       >
         <section className="panel">
           <h3>{t('led.vax')}</h3>
+          <p className="muted">{t('led.interpNote')}</p>
           <LineChart series={[{ name: t('led.vax'), points: modelCurve }, { name: t('led.measure'), points: measuredPoints }]} xLabel="U, V" yLabel="I, mA" yMin={0} yMax={35} />
           <DataTable
             columns={[
@@ -131,6 +132,7 @@ export default function LedLab({ storage, noise, t }: LabPageProps) {
     <div className="lab-body">
       <p>{t('led.goal')}</p>
       <p className="muted">{t('led.instructions')}</p>
+      <p className="muted">{t('led.interpNote')}</p>
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('led.stand')}</h2>

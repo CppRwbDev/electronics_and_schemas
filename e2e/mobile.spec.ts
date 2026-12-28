@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const LABS = ['wheatstone', 'pn-diode', 'led'];
+const LABS = ['wheatstone', 'vacuum-diode', 'pn-diode', 'led'];
 
 test.use({ viewport: { width: 390, height: 844 } });
 
