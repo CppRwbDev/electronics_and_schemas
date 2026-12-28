@@ -4,7 +4,8 @@ import { Button } from '../../core/components/Button';
 import { DataTable } from '../../core/components/DataTable';
 import { NumberInput } from '../../core/components/NumberInput';
 import { Select } from '../../core/components/Select';
-import { TerminalStand } from '../../core/components/TerminalStand';
+import { TerminalStand, type StandTerminal } from '../../core/components/TerminalStand';
+import { DcSource, Rheostat, StandLug, cablePath, type CableObstacle, type CableRect } from '../../core/components/standArt';
 import { ReportView, useReportFields } from '../../core/components/ReportView';
 import { formatAmpere, formatOhm, formatVolt } from '../../core/format';
 import { addNoise } from '../../core/noise';
@@ -15,13 +16,15 @@ interface Measurement { model: string; junction: string; bias: string; u: number
 interface Saved { wires: Wire[]; transistorId: string; sourceVoltage: number; reostatOhm: number; history?: Measurement[] }
 
 const PINS: Pin[] = ['B', 'E', 'C'];
-const TERMINALS = [
+const TERMINALS: StandTerminal[] = [
   { id: 'IN', label: '+', x: 500, y: 250 },
   { id: 'OUT', label: '−', x: 500, y: 470 },
   { id: 'B', label: 'B', x: 760, y: 250 },
   { id: 'E', label: 'E', x: 760, y: 360 },
   { id: 'C', label: 'C', x: 760, y: 470 },
 ];
+
+const JUNCTION_GLOW_Y: Record<Junction, number> = { BE: 305, BK: 360, KE: 415 };
 
 function Schematic({ t }: { t: (k: string) => string }) {
   return (
@@ -123,13 +126,36 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
     }]);
   };
 
+  const live = Boolean(op.junction) && bias !== 'open' && bias !== 'short';
   const resultRows = [
     { name: t('bjt.junction'), value: op.junction ?? '—', unit: '' },
     { name: t('bjt.bias'), value: t(`bjt.bias.${bias}`), unit: '' },
-    { name: t('pn.voltage'), value: formatVolt(uDisplay), unit: '' },
-    { name: t('pn.current'), value: formatAmpere(iDisplay), unit: '' },
-    { name: t('pn.resistance'), value: Number.isFinite(op.voltage / (op.current || NaN)) ? formatOhm(Math.abs(op.voltage / op.current)) : '—', unit: '' },
+    { name: t('pn.voltage'), value: live ? formatVolt(uDisplay) : '—', unit: '' },
+    { name: t('pn.current'), value: live ? formatAmpere(iDisplay) : '—', unit: '' },
+    { name: t('pn.resistance'), value: live && Number.isFinite(op.voltage / (op.current || NaN)) ? formatOhm(Math.abs(op.voltage / op.current)) : '—', unit: '' },
   ];
+
+  const wirePath = (a: StandTerminal, b: StandTerminal) => {
+    const own = TERMINALS.filter((t) => t.id !== a.id && t.id !== b.id);
+    const obstacles: CableObstacle[] = own.map((t) => ({ x: t.x, y: t.y, r: 22 }));
+    const rects: CableRect[] = [
+      ...own.map((t) => {
+        const half = t.label.length * 4.5 + 5;
+        return { x0: t.x - half, y0: t.y - 32, x1: t.x + half, y1: t.y - 11 };
+      }),
+      { x0: 245, y0: 203, x1: 378, y1: 356 },
+      { x0: 306, y0: 208, x1: 476, y1: 330 },
+      { x0: 766, y0: 246, x1: 790, y1: 258 },
+      { x0: 766, y0: 356, x1: 790, y1: 368 },
+      { x0: 766, y0: 466, x1: 790, y1: 478 },
+      { x0: 820, y0: 226, x1: 956, y1: 492 },
+    ];
+    return cablePath(a, b, { obstacles, rects, maxY: Math.max(a.y, b.y) + 16 });
+  };
+
+  const glowOn = live && (bias === 'forward' || bias === 'reverse') && op.junction !== null && Math.abs(op.current) > 1e-9;
+  const glowLevel = Math.min(1, Math.abs(op.current) / 0.005);
+  const glowColor = bias === 'forward' ? '#66bb6a' : '#ffb300';
 
   if (showReport) {
     return (
@@ -177,16 +203,56 @@ export default function BjtJunctionsLab({ storage, noise, t }: LabPageProps) {
       <div className="lab-layout">
         <section className="panel">
           <h2>{t('bjt.stand')}</h2>
-          <div className="stand-frame">
+          <div className="stand-frame stand-bench">
             <TerminalStand
+              variant="bench"
               terminals={TERMINALS}
               wires={wires}
               selectedTerminal={selectedTerminal}
               onTerminalClick={onTerminal}
               onWireClick={(id) => setWires((prev) => prev.filter((w) => w.id !== id))}
               onSvgClick={() => setSelectedTerminal(null)}
+              wirePath={wirePath}
             >
-              <Schematic t={t} />
+              <DcSource x={250} y={210} volts={sourceVoltage} maxVolts={2} caption={t('bjt.sourceVoltage')} />
+              <Rheostat x={390} y={250} ohms={reostatOhm} min={10} max={10000} caption={t('pn.seriesR')} value={formatOhm(reostatOhm)} />
+              <g pointerEvents="none">
+                <StandLug x1={370} y1={250} x2={314} y2={250} />
+                <StandLug x1={468} y1={250} x2={491} y2={250} />
+                <StandLug x1={355} y1={330} x2={355} y2={470} />
+                <StandLug x1={355} y1={470} x2={491} y2={470} />
+              </g>
+              <g className="bjt-package" pointerEvents="none">
+                <path d="M 769 250 L 828 250" fill="none" className="art-lead" />
+                <path d="M 769 360 L 828 360" fill="none" className="art-lead" />
+                <path d="M 769 470 L 828 470" fill="none" className="art-lead" />
+                <rect x={825} y={235} width={125} height={245} rx={10} className="art-case" />
+                <rect x={833} y={243} width={109} height={229} rx={8} className="art-case-inset" />
+                {[250, 360, 470].map((y, i) => (
+                  <g key={y}>
+                    <circle cx={844} cy={y} r={5} className="bjt-pin" />
+                    <text x={856} y={y + 5} className="component-label">{PINS[i]}</text>
+                  </g>
+                ))}
+                {glowOn && op.junction ? (
+                  <circle
+                    cx={885}
+                    cy={JUNCTION_GLOW_Y[op.junction]}
+                    r={7 + glowLevel * 9}
+                    fill={glowColor}
+                    opacity={0.25 + glowLevel * 0.6}
+                    data-testid="bjt-glow"
+                  />
+                ) : null}
+                <text x={895} y={455} textAnchor="middle" className="component-label">{model.id.toUpperCase()}</text>
+                <text x={895} y={472} textAnchor="middle" className="component-value">{model.type.toUpperCase()}</text>
+                {op.overcurrent ? (
+                  <g data-testid="bjt-overcurrent">
+                    <circle cx={935} cy={252} r={12} fill="#c62828" stroke="#7f1d1d" strokeWidth="1.5" />
+                    <text x={935} y={257} textAnchor="middle" className="art-ir-text">!</text>
+                  </g>
+                ) : null}
+              </g>
             </TerminalStand>
           </div>
           <p className="muted">{t('wheatstone.wireHint')}</p>

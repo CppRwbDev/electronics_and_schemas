@@ -92,3 +92,26 @@ Yangi xato topilsa, shu faylga qo'sh.
 | led | OK (tuzatildi) | OK | K socket (770,400)->(732,424) — katod lead tagida qoladi; lead'lar o'ng tomonda; e2e lead-check qo'shildi. O'lchov nuqtalar dotsOnly |
 | pn-diode | OK (tuzatildi) | OK | A/K lead'lari socket o'ng tomoniga (x=815) yo'naltirildi; wirePath'da 4 lead-rect; e2e lead-check qo'shildi. VAX nuqtalari dotsOnly |
 | wheatstone | OK | tegishli emas | Ga/Gb lug'lari socket yonida qisqa; Ga->meter bar lug'i (566-660,300) uchun wirePath rect + e2e check. Grafiklar model egri chiziqlari, o'lchov nuqtalari yo'q |
+
+### bjt-junctions (commit: dizayn, stend bench uslubiga o'tkazildi)
+
+| Band | Natija | Izoh |
+|------|--------|------|
+| X1 | OK | B/E/C yorliqlari korpusdan ≥60 px; lead'lar socket o'ng tomonida |
+| X2 | OK | 'Manba U'/'Reostat R' yozuvlari alohida, ustma-ushmaydi |
+| X3 | OK | Manba→reostat→IN va manba−→OUT StandLug straplar; B/E/C soketlariga lead'lar |
+| X4 | OK | Tranzistor korpusi (TO-220 uslubida) B/E/C lead'lari bilan zanjirda |
+| X5 | OK | Terminallar '+','−','B','E','C'; DcSource LCD'da U (max 2 V) |
+| X6 | OK | bench shriftlari; korpus ichida pin harflari B/E/C + BD137/BD138 + NPN/PNP |
+| X7 | OK | Kontent y≈210–492, markaz ~351 (svg markazi 310) — pastga og'gan, lekin 5 terminal uchun kerak |
+| S1–S4 | OK | cablePath; e2e sim-tozaligi o'tdi |
+| S5 | OK | Lead'lar socket o'ng tomoniga (x769→828); B/E/C simlari chapdan keladi — kesishmaydi; 3 lead-rect + e2e lead-check |
+| Q1 | OK | open/short'da U,I,R='—'; block/reverse qiymatlari saqlanadi |
+| Q2 | OK | addNoise o'zgarishsiz |
+| Q3 | OK | Dial yo'q |
+| Q4 | OK | open/short/block/reverse ogohlantirishlari zid emas |
+| Q5 | OK | Qator nomlari distinct (O‘tish/Qutblanish/U/I/R) |
+| Q6 | OK | op.overcurrent'da qizil '!' badge (bjt-overcurrent) + pn.warn.overcurrent |
+| Q7 | tegishli emas | PDF o'lchovlari bilan solishtirish bu bosqichda yo'q |
+| Q8 | tegishli emas | Lab'da grafik yo'q |
+| T1–T4 | OK | model.ts/engines/ID/chegaralar tegilmadi; pin joylashuvi shartli (PDF'da aniq korpus topologiyasi yo'q) — kodda belgilangan |
