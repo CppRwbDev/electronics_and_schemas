@@ -32,8 +32,9 @@ Kod: `src/engines/physics/bjt.ts`, `src/labs/ce-amplifier/model.ts`, `CeAmplifie
 | Ku (Rv=10k, ~bypass'siz) | ≈10.5 | 10.1 |
 | Ku (Rv→0, to'liq bypass) | ≈144 | ~150 |
 
-`model.test.ts` chegaralari: Ku(Rv=10k) ∈ (7, 14), Ku(Rv→0) ∈ (120, 175) —
-ikkalasi ham PDF atrofida, lekin **qattiq 10.5/144 emas**.
+`model.test.ts` va e2e chegaralari PDF qiymatlaridan **±5%**: Ku(Rv=10k)
+∈ 10.5·(0.95–1.05), Ku(Rv→0) ∈ 144·(0.95–1.05) —ikkalasi ham modeldan
+hisoblangan, sonlar qattiq kiritilmagan.
 
 ## KU farqi sababi ( foydalanuvchi so'rovi)
 

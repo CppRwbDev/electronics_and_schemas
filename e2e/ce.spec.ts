@@ -6,11 +6,11 @@ test('ce-amplifier: PDF fig.5 circuit, gain ~10 at Rv=10k / ~150 at Rv→0, repo
   const results = page.locator('section.panel', { hasText: 'Natijalar' }).last();
   const kuRow = results.getByRole('row', { name: /Ku \(model\)/ });
 
-  // default: Rv=10k -> Ku ≈ Rc/Re ≈ 10, UBE≈0.57, UCE≈4.5
+  // default: Rv=10k -> Ku ≈ Rc/Re ≈ 10.5 (±5%), UBE≈0.57, UCE≈4.5
   await expect(kuRow).toBeVisible();
   const kuMin = parseFloat((await kuRow.textContent())?.match(/[\d.]+/)?.[0] ?? 'NaN');
-  expect(kuMin).toBeGreaterThan(7);
-  expect(kuMin).toBeLessThan(14);
+  expect(kuMin).toBeGreaterThan(10.5 * 0.95);
+  expect(kuMin).toBeLessThan(10.5 * 1.05);
 
   const readVolt = async (name: string) => {
     const text = (await results.getByRole('row', { name }).textContent()) ?? '';
@@ -24,11 +24,11 @@ test('ce-amplifier: PDF fig.5 circuit, gain ~10 at Rv=10k / ~150 at Rv→0, repo
   expect(uce).toBeGreaterThan(4.0);
   expect(uce).toBeLessThan(5.0);
 
-  // Rv→0 -> gain rises toward ~150; large input then clips
+  // Rv→0 -> gain rises toward ~144 (±5%); large input then clips
   await page.getByLabel(/Rv/).fill('0');
   const kuMax = parseFloat((await kuRow.textContent())?.match(/[\d.]+/)?.[0] ?? 'NaN');
-  expect(kuMax).toBeGreaterThan(120);
-  expect(kuMax).toBeLessThan(180);
+  expect(kuMax).toBeGreaterThan(144 * 0.95);
+  expect(kuMax).toBeLessThan(144 * 1.05);
   expect(kuMax).toBeGreaterThan(kuMin * 5);
 
   await page.getByLabel('Kirish Ue,ss').fill('120');

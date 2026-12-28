@@ -14,15 +14,15 @@ describe('ce-amplifier model', () => {
     expect(ev.op.ic).toBeLessThan(0.55e-3);
   });
 
-  it('gain with Rv=10k is ≈Rc/Re (PDF ~10.5), not hardcoded', () => {
-    // PDF fig.5: Rc/Re = 10k/1k = 10; model gives ~10.1.
-    expect(ev.gain).toBeGreaterThan(7);
-    expect(ev.gain).toBeLessThan(14);
+  it('gain with Rv=10k matches the PDF ~10.5 within ±5%', () => {
+    // PDF fig.5: Ku ≈ 10.5. Model gives ~10.1 — inside ±5%.
+    expect(ev.gainMin).toBeGreaterThan(10.5 * 0.95);
+    expect(ev.gainMin).toBeLessThan(10.5 * 1.05);
   });
 
-  it('gain with Rv→0 approaches the PDF ~144', () => {
-    expect(ev.gainMax).toBeGreaterThan(120);
-    expect(ev.gainMax).toBeLessThan(175);
+  it('gain with Rv→0 matches the PDF ~144 within ±5%', () => {
+    expect(ev.gainMax).toBeGreaterThan(144 * 0.95);
+    expect(ev.gainMax).toBeLessThan(144 * 1.05);
     expect(ev.gainMax).toBeGreaterThan(ev.gain * 5);
   });
 
