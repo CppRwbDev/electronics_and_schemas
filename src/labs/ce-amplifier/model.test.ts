@@ -3,7 +3,7 @@ import { CE_DEFAULTS, evaluateCeStage, outputAmplitude } from './model';
 import { bjtCurrents, BD137, MP42 } from '../../engines/physics/bjt';
 
 describe('ce-amplifier model', () => {
-  const ev = evaluateCeStage(CE_DEFAULTS, true);
+  const ev = evaluateCeStage(CE_DEFAULTS);
 
   it('operating point matches the PDF: UBE≈0.57 V, UCE≈4.5 V', () => {
     expect(ev.op.vbe).toBeGreaterThan(0.52);
@@ -14,32 +14,39 @@ describe('ce-amplifier model', () => {
     expect(ev.op.ic).toBeLessThan(0.55e-3);
   });
 
-  it('gain with bypass capacitor is close to the PDF ~144', () => {
-    // PDF: Ku ≈ 144 with Ce connected. Model is computed, not hardcoded.
-    expect(ev.gain).toBeGreaterThan(120);
-    expect(ev.gain).toBeLessThan(170);
+  it('gain with Rv=10k is ≈Rc/Re (PDF ~10.5), not hardcoded', () => {
+    // PDF fig.5: Rc/Re = 10k/1k = 10; model gives ~10.1.
+    expect(ev.gain).toBeGreaterThan(7);
+    expect(ev.gain).toBeLessThan(14);
   });
 
-  it('gain without bypass capacitor is close to the PDF ~10.5', () => {
-    const evOff = evaluateCeStage(CE_DEFAULTS, false);
-    expect(evOff.gain).toBeGreaterThan(8);
-    expect(evOff.gain).toBeLessThan(14);
-    expect(evOff.gain).toBeLessThan(ev.gain / 5);
+  it('gain with Rv→0 approaches the PDF ~144', () => {
+    expect(ev.gainMax).toBeGreaterThan(120);
+    expect(ev.gainMax).toBeLessThan(175);
+    expect(ev.gainMax).toBeGreaterThan(ev.gain * 5);
   });
 
-  it('larger Re lowers the unbypassed gain', () => {
-    const a = evaluateCeStage({ ...CE_DEFAULTS, re: 400 }, false).gain;
-    const b = evaluateCeStage({ ...CE_DEFAULTS, re: 1600 }, false).gain;
-    expect(a).toBeGreaterThan(b);
+  it('smaller Rv raises the gain monotonically', () => {
+    const a = evaluateCeStage({ ...CE_DEFAULTS, reVar: 10e3 }).gain;
+    const b = evaluateCeStage({ ...CE_DEFAULTS, reVar: 1e3 }).gain;
+    const c = evaluateCeStage({ ...CE_DEFAULTS, reVar: 10 }).gain;
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(c);
+  });
+
+  it('larger R2 raises the base voltage and collector current', () => {
+    const a = evaluateCeStage({ ...CE_DEFAULTS, r2: 4e3 }).op.ic;
+    const b = evaluateCeStage({ ...CE_DEFAULTS, r2: 8e3 }).op.ic;
+    expect(b).toBeGreaterThan(a);
   });
 
   it('output clips when the swing exceeds the collector headroom', () => {
     const small = outputAmplitude(ev.gain, 0.001, ev.op, 9);
-    const big = outputAmplitude(ev.gain, 0.3, ev.op, 9);
+    const big = outputAmplitude(ev.gainMax, 0.3, ev.op, 9);
     expect(small.clipped).toBe(false);
     expect(big.clipped).toBe(true);
     expect(big.pp).toBeGreaterThan(small.pp);
-    expect(big.pp).toBeLessThan(ev.gain * 0.3);
+    expect(big.pp).toBeLessThan(ev.gainMax * 0.3);
   });
 });
 

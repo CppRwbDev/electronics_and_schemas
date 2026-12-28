@@ -58,7 +58,8 @@ export interface CeStageParams {
   r1: number;
   r2: number;
   rc: number;
-  re: number;
+  re: number; // DC emitter resistance (Re; the Ce branch is open at DC)
+  reVar: number; // AC-only parallel branch: Rv in series with Ce≈short at f
   bjt: BjtParams;
 }
 
@@ -143,7 +144,7 @@ export interface CeGainResult {
   gain: number; // |dVc|/|dUe|
 }
 
-export function ceSmallSignalGain(s: CeStageParams, op: CeOpPoint, bypassed: boolean, rGen = 50): CeGainResult {
+export function ceSmallSignalGain(s: CeStageParams, op: CeOpPoint, rGen = 50): CeGainResult {
   const p = s.bjt;
   const h = 1e-4;
   // gm = dIc/dVbe at constant Vbc
@@ -161,11 +162,13 @@ export function ceSmallSignalGain(s: CeStageParams, op: CeOpPoint, bypassed: boo
 
   const rcEq = 1 / (1 / s.rc + (Number.isFinite(ro) ? 1 / ro : 0));
   const rth = 1 / (1 / s.r1 + 1 / s.r2);
+  // AC emitter impedance: Re || Rv (the 470 µF Ce is ~short at audio freq).
+  const reAc = s.reVar <= 0 ? 0 : 1 / (1 / s.re + 1 / s.reVar);
   const betaEff = Math.max(p.betaF, 1);
-  const rinTransistor = rpi + (bypassed ? 0 : (betaEff + 1) * s.re);
+  const rinTransistor = rpi + (betaEff + 1) * reAc;
   const rin = 1 / (1 / rth + 1 / rinTransistor);
   const vbFactor = rin / (rGen + rin);
-  const degeneration = bypassed ? 1 : 1 / (1 + ((betaEff + 1) * s.re) / Math.max(rpi, 1e-9));
+  const degeneration = 1 / (1 + ((betaEff + 1) * reAc) / Math.max(rpi, 1e-9));
   const gain = Math.abs(gm) * rcEq * vbFactor * degeneration;
   return { gm, rpi, ro, rth, rin, gain };
 }
